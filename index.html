@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>박자궤도 · 리듬 게임</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="박자궤도 · 리듬 게임">
+<meta property="og:description" content="박자에 맞춰 두 행성을 두드리는 리듬 게임. 설치 없이 브라우저에서 바로 플레이해요.">
+<meta name="description" content="박자에 맞춰 두 행성을 두드리는 리듬 게임. 9개 맵, 마법진, 내 음악으로 맵 만들기까지. 설치 없이 브라우저에서 바로 플레이해요.">
+<meta name="theme-color" content="#070b1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet" media="print" onload="this.media='all'">   <!-- 폰트는 첫 화면을 막지 않고 뒤에서 불러와요 (느린 모바일 데이터에서도 바로 시작) -->
+<noscript><link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet"></noscript>
+<style>
+:root{
+  --bg:#070b1c; --panel:rgba(12,18,42,.86); --ink:#eef2ff; --muted:#8f9cc6;
+  --fire:#ff5a3c; --ice:#3cc8ff; --gold:#ffd95a; --line:rgba(150,180,255,.22);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Segoe UI',sans-serif;
+  overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{position:relative;width:100%;height:100%;background-color:#050816;
+  background-image:var(--stars,none),radial-gradient(circle farthest-corner at 50% 50%,#17214d 0%,#050816 100%);background-size:520px 520px,100% 100%}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+
+/* 화면 오버레이 */
+.screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:rgba(4,7,20,.74);overflow:auto}
+.panel{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:22px;padding:26px 24px 22px;box-shadow:0 24px 90px rgba(0,0,0,.55)}
+h1{font-family:'Do Hyeon','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:400;font-size:clamp(46px,11vw,72px);
+  line-height:1;margin:0 0 6px;letter-spacing:.02em}
+h1 .f{color:var(--fire);text-shadow:0 0 28px rgba(255,90,60,.55)}
+h1 .i{color:var(--ice);text-shadow:0 0 28px rgba(60,200,255,.55)}
+.sub{margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.6}
+.label{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 8px;font-size:13px;color:var(--muted);font-weight:500}
+.label output{color:var(--ink);font-variant-numeric:tabular-nums}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:14px;
+  border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);transition:border-color .15s,background .15s,transform .1s}
+.card b{font-family:'Do Hyeon',sans-serif;font-weight:400;font-size:22px}
+.card em{font-style:normal;font-size:12px;color:var(--muted)}
+.card span{font-size:12.5px;line-height:1.5;color:#b9c4e8;margin-top:4px}
+.card:hover{background:rgba(255,255,255,.06)}
+.card:active{transform:scale(.98)}
+.card.active{border-color:var(--ice);background:rgba(60,200,255,.09);box-shadow:inset 0 0 0 1px var(--ice)}
+.card[data-mode="orbit"].active{border-color:var(--fire);background:rgba(255,90,60,.09);box-shadow:inset 0 0 0 1px var(--fire)}
+.sel-head{display:flex;align-items:center;gap:14px;margin-bottom:4px}
+.sel-head .btn{padding:8px 14px;font-size:14px}
+#selTitle{font-family:'Do Hyeon','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:30px;line-height:1}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg button,.maps button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:10px 6px;border-radius:12px;
+  border:1px solid var(--line);font-size:14px;font-weight:500;background:rgba(255,255,255,.03)}
+.seg button small,.maps button small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+.seg button.active,.maps button.active{background:var(--ink);color:#0a0f24;border-color:var(--ink)}
+.seg button.active small,.maps button.active small{color:#44507a}
+input[type=range]{width:100%;accent-color:var(--ice);margin:2px 0}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:14px 18px;border-radius:14px;font-weight:700;font-size:16px;
+  border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);transition:transform .1s,filter .15s}
+.btn:hover{filter:brightness(1.15)}
+.btn:active{transform:scale(.98)}
+.btn.main{background:linear-gradient(100deg,var(--fire),#ff8a3c 45%,var(--ice));color:#071022;border:0;font-size:18px}
+.start{width:100%;margin-top:20px}
+.help{margin:18px 0 0;padding:0;list-style:none;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.help b{color:var(--ink);font-weight:500}
+.best{margin-top:10px;font-size:12.5px;color:var(--gold);min-height:1em}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* HUD */
+#hud{position:absolute;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 0}
+#hud .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#score{font-family:'Do Hyeon',sans-serif;font-size:clamp(26px,5vw,38px);line-height:1;font-variant-numeric:tabular-nums}
+#acc{font-size:13px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+#btnPause{all:unset;pointer-events:auto;box-sizing:border-box;cursor:pointer;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+  border:1px solid var(--line);background:rgba(10,15,36,.6);font-size:16px;color:var(--ink)}
+#menu .beta-note{margin:-8px 0 16px;font-size:12px;line-height:1.6;color:var(--gold)}
+#menu .beta-note a{color:var(--ice)}
+#dbg{position:absolute;left:8px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:5;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#9fe8d8;background:rgba(0,0,0,.6);padding:5px 7px;border-radius:7px;pointer-events:none;white-space:pre}
+#custom{margin-top:16px;padding:12px 12px 10px;border:1px dashed var(--line);border-radius:14px}
+#custom .row{display:flex;gap:8px;margin-top:8px;align-items:center}
+#custom input[type=file]{width:100%;font-size:13px;color:var(--muted)}
+#custom input[type=number],#custom select{flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font-size:13px}
+#custom .btn{padding:9px 12px;font-size:13px}
+#custom .beta-badge,.beta-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(255,217,90,.16);border:1px solid rgba(255,217,90,.5);color:var(--gold);font-size:10.5px;font-weight:700;letter-spacing:.04em;vertical-align:1px}
+#customMsg{margin-top:8px;font-size:12.5px;line-height:1.55;color:var(--gold);min-height:1em}
+#world{position:absolute;inset:0;pointer-events:none;z-index:6}
+#world>*{pointer-events:auto}
+#wBack{all:unset;pointer-events:auto;box-sizing:border-box;cursor:pointer;position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 12px);padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(10,15,36,.78);font-weight:700;font-size:14px;color:var(--ink)}
+#wHint{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 14px);max-width:calc(100% - 150px);text-align:center;font-size:12px;line-height:1.55;color:var(--muted);pointer-events:none!important}
+#wCard{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:min(94vw,540px);box-sizing:border-box;background:rgba(10,15,38,.95);border:1px solid var(--line);border-radius:20px;padding:16px 16px 14px;box-shadow:0 18px 60px rgba(0,0,0,.55)}
+#wTitle{font-family:'Do Hyeon','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:28px;line-height:1.15}
+#wMeta{font-size:13px;color:var(--muted);margin-top:2px}
+#wBadges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#wBadges span{font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:#cfd8ff;background:rgba(255,255,255,.04)}
+#wStat{font-size:12.5px;color:var(--gold);margin-top:8px;min-height:1em}
+#wDiff{margin-top:10px}
+#wBtns{display:flex;gap:8px;margin-top:12px}
+#wBtns .btn{padding:12px 10px;font-size:15px}
+#wBtns .main{flex:1}
+@media (orientation:landscape) and (max-height:520px){
+  #wCard{left:auto;right:12px;transform:none;width:min(46vw,340px);bottom:12px;padding:12px}
+  #wTitle{font-size:23px}
+  #wHint{max-width:calc(54vw - 150px);left:auto;right:auto;margin-left:0;transform:none;left:150px;text-align:left}
+}
+#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);max-width:88%;z-index:30;background:rgba(10,16,38,.94);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;line-height:1.5;padding:9px 14px;border-radius:12px;text-align:center;pointer-events:none}
+#autoTag{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 14px);z-index:4;font-size:11.5px;font-weight:700;color:#071022;background:var(--gold);padding:3px 11px;border-radius:999px;pointer-events:none}
+#prog{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;background:rgba(255,255,255,.08)}
+#prog i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--fire),var(--ice))}
+
+/* 결과 */
+.grade{font-family:'Do Hyeon',sans-serif;font-size:96px;line-height:1;margin:0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 18px;margin:16px 0 4px;font-size:14px}
+.stats div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+.stats span{color:var(--muted)}
+.stats b{font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:10px;margin-top:18px}
+.btns .btn{flex:1}
+.title-row{display:flex;align-items:center;gap:18px}
+@media (prefers-reduced-motion:reduce){</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <div id="dbg" class="hidden"></div>
+  <div id="autoTag" class="hidden">AUTO 자동 플레이</div>
+  <div id="toast" class="hidden"></div>
+  <div id="hud" class="hidden">
+    <div id="prog"><i></i></div>
+    <div class="row">
+      <div><div id="score">0</div><div id="acc">100.00%</div></div>
+      <button id="btnPause" aria-label="일시정지">❚❚</button>
+    </div>
+  </div>
+
+  <section id="menu" class="screen">
+    <div class="panel">
+      <h1><span class="f">박자</span><span class="i">궤도</span></h1>
+      <p class="sub">박자에 맞춰 두드리는 리듬 게임이에요. 맵마다 BPM과 곡이 다르고, 난이도는 판정 범위만 달라져요. 소리는 전부 브라우저에서 합성돼요.</p>
+      <p class="beta-note"><b id="verTag"></b> 베타 버전이에요. 소리와 타일이 어긋나면 선택 화면의 입력 지연 보정으로 맞춰 주세요. 화면이 끊기거나 이상하면 선택 화면의 성능 진단 표시를 켜고 알려 주세요. <a id="feedback" class="hidden" target="_blank" rel="noopener">의견 보내기</a></p>
+
+      <div class="label">모드를 골라 주세요</div>
+      <div class="cards" id="modeCards">
+        <button class="card" data-mode="orbit"><b>불과 얼음</b><em>궤도 모드 (얼불춤 방식)</em><span>두 행성이 번갈아 도는 길을 따라가요. 다음 타일에 닿는 순간 아무 키나 탭!</span></button>
+        <button class="card" data-mode="circle"><b>서클</b><em>원 클릭 모드 (osu! 방식)</em><span>나타난 원 위로 링이 줄어들어 겹칠 때 클릭해요.</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="world" class="hidden">
+    <button id="wBack" type="button">← 뒤로</button>
+    <div id="wHint"></div>
+    <div id="wCard" class="hidden">
+      <div id="wTitle"></div><div id="wMeta"></div>
+      <div id="wBadges"></div><div id="wStat"></div>
+      <div class="seg" id="wDiff">
+        <button data-d="0" type="button">쉬움<small></small></button>
+        <button data-d="1" type="button">보통<small></small></button>
+        <button data-d="2" type="button">어려움<small></small></button>
+      </div>
+      <div id="wBtns">
+        <button class="btn main" id="wGo" type="button">▶ 시작</button>
+      </div>
+    </div>
+  </section>
+  <section id="select" class="screen hidden">
+    <div class="panel">
+      <div class="sel-head"><button class="btn" id="btnBack">뒤로</button><div id="selTitle"></div></div>
+
+      <div class="label">맵</div>
+      <div class="maps" id="mapList"></div>
+
+      <div class="label">난이도 (판정 범위)</div>
+      <div class="seg" id="diffSeg">
+        <button data-d="0">쉬움<small></small></button>
+        <button data-d="1" class="active">보통<small></small></button>
+        <button data-d="2">어려움<small></small></button>
+      </div>
+
+      <div class="label"><span>입력 지연 보정</span><output id="offVal">0ms</output></div>
+      <input type="range" id="offset" min="-200" max="200" step="5" value="0" aria-label="입력 지연 보정">
+      <label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-size:13px;color:var(--muted)"><input type="checkbox" id="dbgToggle"> 성능 진단 표시 (FPS, 해상도 등)</label>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)"><input type="checkbox" id="autoToggle"> 자동 플레이 (감상용, 입력 없이 맵 보기)</label>
+
+      <div id="custom">
+        <div class="label" style="margin:0"><span>내 음악 파일로 맵 만들기 <b class="beta-badge">BETA</b></span></div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.5;margin-top:4px">갖고 있는 음악 파일(mp3, wav 등)을 고르면 이 기기 안에서 박자를 분석해 맵을 만들어요. 파일은 어디에도 올라가지 않아요. 직접 쓸 수 있는 음악 파일만 골라 주세요. 베타 기능이라 곡에 따라 박자나 타일 배치가 맞지 않을 수 있어요.</div>
+        <input type="file" id="audioFile" accept="audio/*" style="margin-top:10px">
+        <div class="row"><input type="number" id="bpmInput" min="60" max="1000" step="0.1" placeholder="BPM 60~1000 (알면 입력, 비우면 자동)"></div>
+        <div class="row"><select id="densSel" aria-label="노트 밀도"><option value="0">노트 적게</option><option value="1" selected>노트 보통</option><option value="2">노트 많이</option></select><button class="btn main" id="btnMakeMap" type="button">맵 만들기</button></div>
+        <div id="customMsg"></div>
+      </div>
+
+      <button id="btnStart" class="btn main start">게임 시작</button>
+
+      <ul class="help" id="helpOrbit">
+        <li><b>탭</b> 스페이스 · 아무 키 · 화면 터치</li>
+        <li><b>일시정지</b> Esc 또는 P</li>
+        <li>소리와 화면이 어긋나면 위 슬라이더로 맞춰 주세요. 이어폰·블루투스는 값을 올려야 해요.</li>
+      </ul>
+      <ul class="help hidden" id="helpCircle">
+        <li><b>클릭</b> 마우스 클릭 · 터치 · 커서를 올린 채 Z 또는 X 키</li>
+        <li><b>일시정지</b> Esc 또는 P</li>
+        <li>소리와 화면이 어긋나면 위 슬라이더로 맞춰 주세요.</li>
+      </ul>
+      <div class="best" id="bestLine"></div>
+    </div>
+  </section>
+
+  <section id="pause" class="screen hidden">
+    <div class="panel" style="max-width:380px">
+      <h1 style="font-size:48px;margin-bottom:16px">일시정지</h1>
+      <div class="btns" style="flex-direction:column">
+        <button class="btn main" id="btnResume">계속하기</button>
+        <button class="btn" id="btnAuto" type="button">자동 플레이 (감상용): 꺼짐</button>
+        <button class="btn" id="btnRetry1">처음부터 다시</button>
+        <button class="btn" id="btnMenu1">게임 메뉴로 나가기</button>
+      </div>
+      <div style="margin-top:14px;font-size:12.5px;line-height:1.6;color:var(--muted);text-align:center">P 키: 계속하기, Esc 키: 게임 메뉴로 나가기</div>
+    </div>
+  </section>
+
+  <section id="result" class="screen hidden">
+    <div class="panel" style="max-width:440px">
+      <div class="title-row">
+        <p class="grade" id="gradeLetter">S</p>
+        <div><div id="resScore" style="font-family:'Do Hyeon',sans-serif;font-size:34px"></div><div id="resAcc" style="color:var(--muted);font-size:14px"></div></div>
+      </div>
+      <div class="stats" id="resStats"></div>
+      <div class="best" id="resBest"></div>
+      <div class="btns">
+        <button class="btn main" id="btnRetry2">다시 도전</button>
+        <button class="btn" id="btnMenu2">게임 메뉴</button>
+      </div>
+      <div id="resHint" class="hidden" style="margin-top:14px;font-size:12.5px;line-height:1.6;color:var(--muted);text-align:center">아무 키를 누르면 시작 대기 화면으로 가요. Esc를 누르면 게임 메뉴로 가요.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const canvas = $('#game'), g = canvas.getContext('2d');   // 배경(그라데이션/별)은 CSS 가 그리고 캔버스는 투명: 큰 오프스크린 캔버스/패턴을 안 써서 휴대폰 GPU 메모리를 아껴요
+const UI_FONT = "system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
+const IS_MOBILE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const PIXEL_BUDGET = IS_MOBILE ? .9e6 : 4.2e6;     // 캔버스 실제 픽셀 수 상한. 고해상도 휴대폰에서 픽셀이 너무 많으면 GPU 메모리/채우기가 모자라 색 글리치와 끊김이 생겨요
+let W = 0, H = 0, dprCap = Math.min(2, window.devicePixelRatio || 1), curDpr = 1, rectL = 0, rectT = 0, lowFx = IS_MOBILE;
+const sprites = new Map();                          // 행성/원 스프라이트 캐시
+let pauseDrawn = false;                                        // 일시정지 화면을 이미 그렸는지 (화면 크기가 바뀌면 다시 그려요)
+function resize(){
+  pauseDrawn = false;
+  W = canvas.clientWidth; H = canvas.clientHeight;
+  curDpr = Math.max(.75, Math.min(2, dprCap, window.devicePixelRatio || 1, Math.sqrt(PIXEL_BUDGET / Math.max(1, W * H))));
+  canvas.width = Math.round(W * curDpr); canvas.height = Math.round(H * curDpr);
+  g.setTransform(curDpr, 0, 0, curDpr, 0, 0);
+  const r = canvas.getBoundingClientRect(); rectL = r.left; rectT = r.top;
+  sprites.clear();
+}
+window.addEventListener('resize', resize); resize();
+// 별 배경: 작은 SVG 타일을 CSS 배경으로 (캔버스를 쓰지 않음)
+(function(){
+  const rnd = mulberry32(7), TS = 520; let c = '';
+  for (let i = 0; i < 70; i++) c += "<circle cx='" + (rnd() * TS).toFixed(1) + "' cy='" + (rnd() * TS).toFixed(1) + "' r='" + (.4 + rnd() * 1.1).toFixed(2) + "' fill='%23cfe0ff' fill-opacity='" + (.25 + rnd() * .5).toFixed(2) + "'/>";
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + TS + "' height='" + TS + "'>" + c + "</svg>";
+  document.documentElement.style.setProperty('--stars', 'url("data:image/svg+xml,' + svg.replace(/</g, '%3C').replace(/>/g, '%3E') + '")');
+})();
+// 프레임이 계속 느리면 해상도를 단계적으로 낮추고 효과를 줄여서 부드러움(= 입력 반응성)을 우선해요
+let perfN = 0, perfSlow = 0;
+function perfWatch(rawDt){
+  if (rawDt > .5) return;
+  perfN++; if (rawDt > .022) perfSlow++;
+  if (perfN >= 60){
+    if (perfSlow > 18 && dprCap > .8){ dprCap = Math.max(.75, Math.min(dprCap, curDpr) - .25); lowFx = true; resize(); }
+    perfN = perfSlow = 0;
+  }
+}
+const progEl = $('#prog i'); let progV = -1;
+function setProg(v){ v = Math.round(clamp(v, 0, 1) * 500) / 500; if (v !== progV){ progV = v; progEl.style.transform = 'scaleX(' + v + ')'; } }
+
+/* ---------- 상수 ---------- */
+const FIRE = '#ff5a3c', ICE = '#3cc8ff';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// 난이도 = 판정 범위. deg: 궤도 모드 목표 타일 방향 기준 좌우 각도, win: 서클 모드 판정 시간 배율 (보통 = 1)
+const DIFFS = [
+  { name:'쉬움',   deg:60, win:1.5 },
+  { name:'보통',   deg:40, win:1   },
+  { name:'어려움', deg:20, win:.5  }
+];
+// ---------- 곡 정의 ----------
+// 맵마다 BPM, 키/스케일, 코드 진행(8마디), 곡 구성(form), 드럼/베이스/아르페지오/패드, 리듬 모티프가 모두 다른 새 곡이에요.
+// 리드 멜로디는 맵 텍스트(차트)의 타일 착지 박자에 맞춰 자동 작곡돼서, 타일에 닿는 순간마다 멜로디 음이 울려요.
+// form: 마디(0~28)별 세기 (0 = 카운트인, 1 = 절, 2 = 빌드, 3 = 후렴). drums/bass/arp 배열은 [절, 빌드, 후렴] 순서, 스텝은 한 마디를 16등분한 위치.
+const QUAL = { maj:[0,4,7], min:[0,3,7], maj7:[0,4,7,11], min7:[0,3,7,10], dom7:[0,4,7,10] };
+function mkChord(pc, q){ let base = 60 + pc; if (base > 70) base -= 12; return { root:36 + pc, tones:QUAL[q].map(iv => base + iv) }; }
+const chords = a => a.map(([pc, q]) => mkChord(pc, q));
+const SONGS = [
+  { // 0. 첫 궤도: 90 BPM, F장조, 스윙이 걸린 로파이 힙합, 절이 긴 구성
+    genre:'로파이 힙합', key:5, scale:[0,2,4,5,7,9,11], swing:.3,
+    prog:chords([[5,'maj7'],[9,'min7'],[2,'min7'],[0,'dom7'],[10,'maj7'],[9,'min7'],[7,'min7'],[0,'dom7']]),
+    form:[0, 1,1,1,1,1,1,1,1, 2,2,2,2, 3,3,3,3, 1,1,1,1, 2,2,2,2, 3,3,3,3],
+    drums:{ kick:[[0,10],[0,7,10],[0,7,10,14]], snare:[[4,12],[4,12],[4,12]], clap:[[],[],[]],
+            hat:[[2,6,10,14],[0,2,4,6,8,10,12,14],[0,2,4,6,8,10,12,14]], ohat:[[],[],[14]], crash:false, fill:false },
+    bass:{ wave:'sine', lp:600, gain:.34, steps:[[0,8],[0,6,8,12],[0,3,6,8,11,14]], len:[7,3,2.2], up:[[],[],[14]] },
+    arp:{ wave:'triangle', gain:.05, lp:2600, every:[0,4,4], len:3 },
+    pad:{ wave:'sine', gain:.06, oct:-12, a:.2 },
+    lead:{ wave:'triangle', det:0, lp:2400, gain:.11, lo:65, hi:84, start:72 } },
+  { // 1. 불과 얼음: 110 BPM, G단조, 클랩과 오프비트 하이햇의 신스팝, 후렴이 긴 구성
+    genre:'신스팝', key:7, scale:[0,2,3,5,7,8,10], vol:.8,
+    prog:chords([[7,'min'],[3,'maj'],[10,'maj'],[5,'maj'],[7,'min'],[3,'maj'],[0,'min'],[2,'maj']]),
+    form:[0, 1,1,1,1, 2,2,2,2, 3,3,3,3,3,3,3,3, 1,1,1,1, 2,2,2,2, 3,3,3,3],
+    drums:{ kick:[[0,8],[0,4,8,12],[0,4,8,10,12]], snare:[[],[12],[4,12]], clap:[[],[4],[4,12]],
+            hat:[[0,4,8,12],[2,6,10,14],[0,2,4,6,8,10,12,14]], ohat:[[],[2,6,10,14],[2,6,10,14]], crash:true, fill:true },
+    bass:{ wave:'sawtooth', lp:450, gain:.2, steps:[[0,8],[0,3,6,8,11,14],[0,2,4,6,8,10,12,14]], len:[6,2,1.6], up:[[],[6,14],[2,6,10,14]] },
+    arp:{ wave:'square', gain:.04, lp:2400, every:[0,4,2], len:1.8 },
+    pad:{ wave:'triangle', gain:.05, oct:-12, a:.05 },
+    lead:{ wave:'sawtooth', det:.004, lp:3200, gain:.06, lo:67, hi:91, start:79, shimmer:true } },
+  { // 2. 별빛 질주: 130 BPM, B단조, 4분 킥과 오프비트 롤링 베이스의 트랜스, 긴 절 후 긴 후렴
+    genre:'트랜스', key:11, scale:[0,2,3,5,7,8,10],
+    prog:chords([[11,'min'],[7,'maj'],[2,'maj'],[9,'maj'],[11,'min'],[7,'maj'],[9,'maj'],[6,'maj']]),
+    form:[0, 1,1,1,1,1,1,1,1, 2,2,2,2, 3,3,3,3,3,3,3,3, 1,1,1,1, 3,3,3,3],
+    drums:{ kick:[[0,4,8,12],[0,4,8,12],[0,4,8,12]], snare:[[],[],[]], clap:[[],[4,12],[4,12]],
+            hat:[[2,6,10,14],[2,6,10,14],[1,3,5,7,9,11,13,15]], ohat:[[],[2,6,10,14],[2,6,10,14]], crash:true, fill:true },
+    bass:{ wave:'sawtooth', lp:380, gain:.2, steps:[[2,6,10,14],[2,6,10,14],[2,3,6,7,10,11,14,15]], len:[1.8,1.8,.9], up:[[],[],[]] },
+    arp:{ wave:'sawtooth', gain:.035, lp:3200, every:[0,2,1], len:1.4 },
+    pad:{ wave:'sawtooth', gain:.03, oct:-12, a:.1, lp:1800 },
+    lead:{ wave:'sawtooth', det:.006, lp:4200, gain:.055, lo:71, hi:95, start:78, shimmer:true } },
+  { // 3. 혜성: 150 BPM, D단조, 싱코페이션 킥과 8분 베이스의 록 비트, 처음부터 빌드로 시작해 두 번 크게 터지는 구성
+    genre:'록 비트', key:2, scale:[0,2,3,5,7,8,10],
+    prog:chords([[2,'min'],[10,'maj'],[0,'maj'],[9,'maj'],[2,'min'],[7,'min'],[9,'maj'],[9,'dom7']]),
+    form:[0, 2,2,2,2, 3,3,3,3,3,3,3,3, 1,1,1,1, 2,2,2,2, 3,3,3,3,3,3,3,3],
+    drums:{ kick:[[0,10],[0,6,10],[0,3,6,10,14]], snare:[[4,12],[4,12],[4,12]], clap:[[],[],[]],
+            hat:[[0,4,8,12],[0,2,4,6,8,10,12,14],[0,2,4,6,8,10,12,14]], ohat:[[],[14],[6,14]], crash:true, fill:true },
+    bass:{ wave:'sawtooth', lp:520, gain:.22, steps:[[0,4,8,12],[0,2,4,6,8,10,12,14],[0,2,4,6,8,10,12,14]], len:[3,1.6,1.4], up:[[],[6,14],[6,14]] },
+    arp:{ wave:'square', gain:.04, lp:3400, every:[0,4,2], len:1.2 },
+    pad:{ wave:'triangle', gain:.04, oct:-12, a:.05 },
+    lead:{ wave:'sawtooth', det:.003, lp:3800, gain:.06, lo:69, hi:93, start:76 } },
+  { // 4. 새벽 열차: 100 BPM, A♭장조, 느슨한 스윙의 네오소울, 마지막을 잔잔하게 끝내는 구성
+    genre:'네오소울', key:8, scale:[0,2,4,5,7,9,11], swing:.22,
+    prog:chords([[8,'maj7'],[5,'min7'],[1,'maj7'],[3,'dom7'],[8,'maj7'],[0,'min7'],[1,'maj7'],[3,'dom7']]),
+    form:[0, 1,1,1,1, 2,2,2,2, 3,3,3,3, 1,1,1,1, 2,2,2,2, 3,3,3,3, 1,1,1,1],
+    drums:{ kick:[[0,9],[0,7,10],[0,6,9,14]], snare:[[4,12],[4,12],[4,12]], clap:[[],[],[]],
+            hat:[[2,6,10,14],[0,2,4,6,8,10,12,14],[0,2,4,6,7,8,10,12,14,15]], ohat:[[],[14],[6,14]], crash:false, fill:false },
+    bass:{ wave:'sine', lp:500, gain:.34, steps:[[0,7],[0,5,7,12],[0,3,7,10,12,15]], len:[6,3,2], up:[[],[],[12]] },
+    arp:{ wave:'triangle', gain:.05, lp:2400, every:[0,4,4], len:3.2 },
+    pad:{ wave:'sine', gain:.07, oct:-12, a:.25 },
+    lead:{ wave:'triangle', det:.002, lp:2200, gain:.1, lo:64, hi:86, start:74 } },
+  { // 5. 네온 하이웨이: 120 BPM, A단조, 디스코풍 하우스, 드롭이 먼저 오는 구성
+    genre:'하우스', key:9, scale:[0,2,3,5,7,8,10], vol:.9,
+    prog:chords([[9,'min7'],[2,'min7'],[7,'dom7'],[0,'maj7'],[9,'min7'],[2,'min7'],[4,'dom7'],[9,'min7']]),
+    form:[0, 1,1,1,1, 3,3,3,3,3,3,3,3, 1,1,1,1, 2,2,2,2, 3,3,3,3,3,3,3,3],
+    drums:{ kick:[[0,4,8,12],[0,4,8,12],[0,4,8,12]], snare:[[],[],[]], clap:[[],[4,12],[4,12]],
+            hat:[[2,6,10,14],[2,6,10,14],[0,2,4,6,8,10,12,14]], ohat:[[2,6,10,14],[2,6,10,14],[2,6,10,14]], crash:true, fill:true },
+    bass:{ wave:'square', lp:700, gain:.17, steps:[[0,6,10],[0,3,6,10,12,14],[0,3,6,8,10,12,14]], len:[2,1.6,1.4], up:[[],[6],[6,14]] },
+    arp:{ wave:'square', gain:.035, lp:2600, every:[0,4,2], len:1.6 },
+    pad:{ wave:'sawtooth', gain:.028, oct:-12, a:.08, lp:1600 },
+    lead:{ wave:'square', det:.003, lp:3000, gain:.05, lo:69, hi:91, start:76 } },
+  { // 6. 골목 불꽃: 140 BPM, E단조, 하프타임 트랩 (스네어가 3박에만), 808 베이스와 하이햇 롤
+    genre:'트랩', key:4, scale:[0,2,3,5,7,8,10],
+    prog:chords([[4,'min'],[0,'maj'],[2,'maj'],[11,'min'],[4,'min'],[0,'maj'],[2,'maj'],[7,'maj']]),
+    form:[0, 1,1,1,1, 3,3,3,3, 1,1,1,1, 2,2,2,2, 3,3,3,3, 3,3,3,3, 2,2,2,2],
+    drums:{ kick:[[0,10],[0,7,10,13],[0,6,10,13]], snare:[[8],[8],[8]], clap:[[],[],[8]],
+            hat:[[0,2,4,6,8,10,12,14],[0,2,4,6,8,10,12,14],[0,2,4,6,7,8,10,12,14,15]], ohat:[[],[],[14]], crash:true, fill:false },
+    bass:{ wave:'sine', lp:260, gain:.42, steps:[[0,10],[0,7,10],[0,6,10,13]], len:[8,4,3], up:[[],[],[]] },
+    arp:{ wave:'sine', gain:.045, lp:4000, every:[0,4,4], len:2 },
+    pad:{ wave:'triangle', gain:.04, oct:-12, a:.1 },
+    lead:{ wave:'triangle', det:0, lp:3600, gain:.1, lo:67, hi:91, start:79 } },
+  { // 7. 은하 철도: 170 BPM, C단조, 드럼앤베이스, 긴 브레이크 뒤에 마지막 드롭
+    genre:'드럼앤베이스', key:0, scale:[0,2,3,5,7,8,10],
+    prog:chords([[0,'min'],[8,'maj'],[3,'maj'],[10,'maj'],[0,'min'],[8,'maj'],[5,'min'],[7,'maj']]),
+    form:[0, 1,1,1,1, 2,2,2,2, 3,3,3,3,3,3,3,3, 1,1,1,1,1,1,1,1, 3,3,3,3],
+    drums:{ kick:[[0,10],[0,6,10],[0,6,10]], snare:[[4,12],[4,12],[4,12]], clap:[[],[],[]],
+            hat:[[0,4,8,12],[0,2,4,6,8,10,12,14],[0,2,4,6,8,10,12,14]], ohat:[[],[14],[6,14]], crash:true, fill:true },
+    bass:{ wave:'sawtooth', lp:320, gain:.24, steps:[[0,8],[0,6,8,14],[0,3,6,10,12,14]], len:[6,3,2], up:[[],[6],[6,14]] },
+    arp:{ wave:'sawtooth', gain:.035, lp:3600, every:[0,4,2], len:1.1 },
+    pad:{ wave:'sawtooth', gain:.028, oct:-12, a:.1, lp:1500 },
+    lead:{ wave:'sawtooth', det:.005, lp:4200, gain:.055, lo:67, hi:91, start:79, shimmer:true } },
+  { // 8. 마법진: 140 BPM, F#단조, 일렉트로 심포닉. 빌드로 시작 -> 고요한 저속 구간 -> 마법진(6마디 후렴) -> 마지막 후렴
+    genre:'일렉트로 심포닉', key:6, scale:[0,2,3,5,7,8,10],
+    prog:chords([[6,'min'],[2,'maj'],[9,'maj'],[4,'maj'],[6,'min'],[2,'maj'],[11,'min'],[1,'maj']]),
+    form:[0, 2,2,2,2,2,2,2,2, 1,1, 3,3,3,3,3,3, 2,2, 3,3,3,3,3,3,3,3,3,3],
+    drums:{ kick:[[0,8],[0,4,8,12],[0,4,8,12]], snare:[[],[],[]], clap:[[],[4,12],[4,12]],
+            hat:[[2,6,10,14],[2,6,10,14],[0,2,4,6,8,10,12,14]], ohat:[[],[2,6,10,14],[2,6,10,14]], crash:true, fill:true },
+    bass:{ wave:'sawtooth', lp:420, gain:.22, steps:[[0,8],[0,3,6,8,11,14],[0,2,3,6,8,10,11,14]], len:[6,2,1.6], up:[[],[6,14],[3,11]] },
+    arp:{ wave:'sawtooth', gain:.035, lp:3600, every:[0,2,1], len:1.3 },
+    pad:{ wave:'sawtooth', gain:.03, oct:-12, a:.1, lp:1700 },
+    lead:{ wave:'sawtooth', det:.005, lp:4600, gain:.055, lo:69, hi:93, start:78, shimmer:true } },
+  { // 9. 도심 야경: 105 BPM, B♭장조, 스윙이 걸린 시티팝. 긴 절 -> 빌드 -> 긴 후렴
+    genre:'시티팝', key:10, scale:[0,2,4,5,7,9,11], swing:.15,
+    prog:chords([[10,'maj7'],[7,'min7'],[0,'min7'],[5,'dom7'],[10,'maj7'],[7,'min7'],[3,'maj7'],[5,'dom7']]),
+    form:[0, 1,1,1,1,1,1,1,1, 2,2,2,2, 3,3,3,3,3,3,3,3, 2,2,2,2, 3,3,3,3],
+    drums:{ kick:[[0,10],[0,6,10],[0,3,6,10,14]], snare:[[4,12],[4,12],[4,12]], clap:[[],[],[]],
+            hat:[[0,4,8,12],[0,2,4,6,8,10,12,14],[0,2,4,6,8,10,12,14]], ohat:[[],[6,14],[6,14]], crash:true, fill:true },
+    bass:{ wave:'sawtooth', lp:700, gain:.2, steps:[[0,6,10],[0,3,6,10,14],[0,3,6,8,10,14]], len:[3,1.6,1.4], up:[[],[],[14]] },
+    arp:{ wave:'triangle', gain:.05, lp:3000, every:[0,4,2], len:2 },
+    pad:{ wave:'triangle', gain:.05, oct:-12, a:.08 },
+    lead:{ wave:'square', det:.003, lp:2800, gain:.05, lo:67, hi:89, start:77 } },
+  { // 10. 빙하 균열: 135 BPM, C#단조, 하프타임 클랩과 슈퍼소 리드의 퓨처 베이스
+    genre:'퓨처 베이스', key:1, scale:[0,2,3,5,7,8,10],
+    prog:chords([[1,'min'],[9,'maj'],[4,'maj'],[11,'maj'],[1,'min'],[9,'maj'],[6,'min'],[8,'maj']]),
+    form:[0, 1,1,1,1, 3,3,3,3,3,3,3,3, 1,1,1,1, 2,2,2,2, 3,3,3,3,3,3,3,3],
+    drums:{ kick:[[0,10],[0,6,10],[0,6,10,14]], snare:[[],[8],[8]], clap:[[],[8],[8]],
+            hat:[[0,4,8,12],[0,2,4,6,8,10,12,14],[0,2,3,4,6,8,10,11,12,14]], ohat:[[],[],[14]], crash:true, fill:true },
+    bass:{ wave:'sawtooth', lp:520, gain:.22, steps:[[0,10],[0,6,10],[0,3,6,10,12]], len:[5,2.4,1.6], up:[[],[],[]] },
+    arp:{ wave:'sawtooth', gain:.045, lp:4200, every:[0,2,2], len:1.2 },
+    pad:{ wave:'sawtooth', gain:.035, oct:-12, a:.1, lp:2000 },
+    lead:{ wave:'sawtooth', det:.007, lp:5200, gain:.055, lo:69, hi:93, start:81, shimmer:true } },
+  { // 11. 용암 도로: 160 BPM, E단조, 4분 킥과 오프비트 스퀘어 베이스의 하드 일렉트로. 후렴으로 시작
+    genre:'하드 일렉트로', key:4, scale:[0,2,3,5,7,8,10],
+    prog:chords([[4,'min'],[0,'maj'],[7,'maj'],[2,'maj'],[4,'min'],[0,'maj'],[9,'min'],[11,'maj']]),
+    form:[0, 3,3,3,3, 2,2,2,2, 3,3,3,3,3,3,3,3, 1,1,1,1, 2,2,2,2, 3,3,3,3],
+    drums:{ kick:[[0,4,8,12],[0,4,8,12],[0,4,8,10,12]], snare:[[],[4,12],[4,12]], clap:[[],[],[4,12]],
+            hat:[[2,6,10,14],[0,2,4,6,8,10,12,14],[0,2,4,6,8,10,12,14]], ohat:[[],[2,6,10,14],[2,6,10,14]], crash:true, fill:true },
+    bass:{ wave:'square', lp:520, gain:.2, steps:[[0,3,6,8,11,14],[0,2,4,6,8,10,12,14],[0,2,3,6,8,10,11,14]], len:[2,1.6,1.4], up:[[],[],[]] },
+    arp:{ wave:'square', gain:.04, lp:3200, every:[0,2,1], len:1.3 },
+    pad:{ wave:'sawtooth', gain:.03, oct:-12, a:.06, lp:1800 },
+    lead:{ wave:'sawtooth', det:.008, lp:4600, gain:.055, lo:64, hi:88, start:76, shimmer:true } },
+  { // 12. 초신성: 200 BPM, A단조, 16분 아르페지오가 쏟아지는 스피드 트랜스. 빌드가 긴 구성
+    genre:'스피드 트랜스', key:9, scale:[0,2,3,5,7,8,10],
+    prog:chords([[9,'min'],[5,'maj'],[0,'maj'],[7,'maj'],[9,'min'],[5,'maj'],[2,'min'],[4,'maj']]),
+    form:[0, 2,2,2,2,2,2,2,2, 3,3,3,3,3,3,3,3, 1,1,1,1, 3,3,3,3,3,3,3,3],
+    drums:{ kick:[[0,4,8,12],[0,4,8,12],[0,4,8,12]], snare:[[],[],[]], clap:[[],[4,12],[4,12]],
+            hat:[[2,6,10,14],[2,6,10,14],[1,3,5,7,9,11,13,15]], ohat:[[],[2,6,10,14],[2,6,10,14]], crash:true, fill:true },
+    bass:{ wave:'sawtooth', lp:420, gain:.2, steps:[[2,6,10,14],[2,6,10,14],[2,3,6,7,10,11,14,15]], len:[1.8,1.8,.9], up:[[],[],[]] },
+    arp:{ wave:'sawtooth', gain:.035, lp:3600, every:[0,2,1], len:1.3 },
+    pad:{ wave:'sawtooth', gain:.03, oct:-12, a:.1, lp:1800 },
+    lead:{ wave:'sawtooth', det:.006, lp:5200, gain:.055, lo:69, hi:93, start:81, shimmer:true } },
+  { // 13. S자 협곡: 120 BPM, D단조, 49마디(약 98초). 드롭마다 S자 정박 구간(0.5박 일정한 박)이 나오는 프로그레시브 하우스
+    genre:'프로그레시브 하우스', key:2, scale:[0,2,3,5,7,8,10],
+    prog:chords([[2,'min'],[10,'maj'],[5,'maj'],[0,'maj'],[2,'min'],[10,'maj'],[7,'min'],[9,'maj']]),
+    form:[0, 1,1,1,1,1,1,1,1, 2,2,2,2, 3,3,3,3,3,3,3,3, 1,1,1,1, 2,2,2,2, 3,3,3,3,3,3,3,3, 2,2,2,2, 3,3,3,3,3,3,3,3],
+    drums:{ kick:[[0,8],[0,4,8,12],[0,4,8,12]], snare:[[],[],[]], clap:[[],[4,12],[4,12]],
+            hat:[[2,6,10,14],[2,6,10,14],[0,2,4,6,8,10,12,14]], ohat:[[],[2,6,10,14],[2,6,10,14]], crash:true, fill:true },
+    bass:{ wave:'sawtooth', lp:560, gain:.2, steps:[[0,6,10],[0,3,6,10,14],[0,3,6,8,10,14]], len:[3,1.6,1.4], up:[[],[],[]] },
+    arp:{ wave:'sawtooth', gain:.04, lp:3400, every:[0,4,2], len:1.5 },
+    pad:{ wave:'sawtooth', gain:.03, oct:-12, a:.1, lp:1800 },
+    lead:{ wave:'square', det:.004, lp:3600, gain:.05, lo:62, hi:86, start:74, shimmer:true } },
+  { // 14. 쌍둥이 별: 145 BPM, F#단조. 45도로 이어진 두 타일을 거의 동시에 치는 동타 구간이 나오는 일렉트로 팝
+    genre:'일렉트로 팝', key:6, scale:[0,2,3,5,7,8,10],
+    prog:chords([[6,'min'],[2,'maj'],[9,'maj'],[4,'maj'],[6,'min'],[2,'maj'],[11,'min'],[1,'maj']]),
+    form:[0, 1,1,1,1, 2,2,2,2, 3,3,3,3,3,3,3,3, 1,1,1,1, 2,2,2,2, 3,3,3,3],
+    drums:{ kick:[[0,8],[0,4,8,12],[0,4,8,10,12]], snare:[[],[4,12],[4,12]], clap:[[],[],[4,12]],
+            hat:[[2,6,10,14],[0,2,4,6,8,10,12,14],[0,2,4,6,8,10,12,14]], ohat:[[],[2,6,10,14],[2,6,10,14]], crash:true, fill:true },
+    bass:{ wave:'sawtooth', lp:600, gain:.2, steps:[[0,6,10],[0,3,6,10,14],[0,2,3,6,8,10,11,14]], len:[3,1.6,1.4], up:[[],[],[]] },
+    arp:{ wave:'square', gain:.04, lp:3200, every:[0,4,2], len:1.4 },
+    pad:{ wave:'triangle', gain:.04, oct:-12, a:.08 },
+    lead:{ wave:'sawtooth', det:.006, lp:4200, gain:.055, lo:66, hi:90, start:78, shimmer:true } }
+];
+// 맵 = BPM / 곡 / 배치 시드 (BPM 순서. id 는 최고 기록 저장용 고유 번호)
+const MAPS = [
+  { id:0,  name:'첫 궤도',       bpm:90,  seed:11,  tag:'튜토리얼', song:SONGS[0] },
+  { id:4,  name:'새벽 열차',     bpm:100, seed:53,  tag:'특수 타일', song:SONGS[4] },
+  { id:9,  name:'도심 야경',     bpm:105, seed:109, tag:'신규', song:SONGS[9] },
+  { id:1,  name:'불과 얼음',     bpm:110, seed:23,  song:SONGS[1] },
+  { id:5,  name:'네온 하이웨이', bpm:120, seed:61,  tag:'특수 타일', song:SONGS[5] },
+  { id:13, name:'S자 협곡',      bpm:120, seed:137, tag:'신규', song:SONGS[13] },
+  { id:2,  name:'별빛 질주',     bpm:130, seed:37,  tag:'특수 타일', song:SONGS[2] },
+  { id:10, name:'빙하 균열',     bpm:135, seed:113, tag:'신규', song:SONGS[10] },
+  { id:6,  name:'골목 불꽃',     bpm:140, seed:71,  tag:'특수 타일', song:SONGS[6] },
+  { id:8,  name:'마법진',        bpm:140, seed:97,  tag:'고난도', song:SONGS[8] },
+  { id:14, name:'쌍둥이 별',     bpm:145, seed:149, tag:'신규', song:SONGS[14] },
+  { id:3,  name:'혜성',          bpm:150, seed:41,  tag:'특수 타일', song:SONGS[3] },
+  { id:11, name:'용암 도로',     bpm:160, seed:127, tag:'신규', song:SONGS[11] },
+  { id:7,  name:'은하 철도',     bpm:170, seed:83,  tag:'특수 타일', song:SONGS[7] },
+  { id:12, name:'초신성',        bpm:200, seed:131, tag:'신규', song:SONGS[12] }
+];
+
+// ---------- 맵 텍스트 ----------
+// 한 줄 = "id | 이름 | 방향열 | 이벤트(생략 가능)". 방향열의 숫자 하나 = 타일 한 칸의 진행 방향이에요.
+//   위 = 0, 시계 방향으로 45°마다 +1  (0 위, 1 우상, 2 우, 3 우하, 4 하, 5 좌하, 6 좌, 7 좌상)
+//   예) 우-우-우-하-좌-좌-좌하 = 2224665
+// 타일 사이 간격(박)은 방향이 꺾이는 각도에서 저절로 정해져요: 박 = 회전각 ÷ 180° ÷ 속도 배율  (직진 = 1박, 90° 회전 = 0.5박, 45° 급커브 = 0.25박)
+// 첫 타일에서 두 번째 타일까지는 항상 1박이고, 카운트 3-2-1 다음 박에 첫 회전이 시작돼요.
+// 5번째 칸(생략 가능)은 타일마다 길이를 직접 적는 목록이에요. 1/4박 단위 정수를 쉼표로 이어 써요 (예: 4,2,1 = 1박, 0.5박, 0.25박). 음악 파일에서 자동으로 만든 맵이 이 방식을 써요.
+// 이벤트: "타일번호:토큰,토큰; 타일번호:토큰 ..."  (그 타일에서 출발하는 회전부터 적용. 타일번호는 0부터)
+//   x<배율>  속도 배율. 이 타일을 밟으면 다음 속도 변화 타일까지 그 속도가 이어져요. x0.5 = 절반 속도(저속), x2 = 두 배 속도(고속), x1 = 원래대로 (원래대로 돌아오는 타일에도 표식이 붙어요)
+//   d<박>    타일 하나가 각도와 상관없이 항상 이 길이(박)로 지나가도록 속도를 자동 조절 (일정한 박자: 마법진용)
+//   t<n>     n번째 타일마다 한 번씩만 눌러요. 나머지 타일은 자동으로 지나가요 (t1 = 모든 타일을 누름)
+//   z<배율>  카메라 확대 (z1 = 원래대로, z1.8 = 확대)
+//   f<n>     이 타일부터 n칸 앞까지가 한 화면에 들어오도록 카메라를 맞춰요 (마법진 전체 보기)
+//   c        동타 타일: 이 타일에서 다음 타일까지 아주 짧은 시간(1/32박)에 넘어가서 두 타일을 거의 동시에 쳐야 해요.
+//            그만큼 다음 타일의 회전이 길어져서 그다음 타일의 박자는 그대로예요. 회전각이 작은(45°) 타일에 쓰면 두 타일이 작은 각도로 이어져요
+//   r        방향 전환 타일: 이 타일부터 행성이 도는 방향이 반대가 돼요 (시계 <-> 반시계). 한 번 더 쓰면 원래 방향으로 돌아와요
+//            S자(지그재그) 구간의 모든 타일에 r 을 쓰면 0.5박 일정한 빠른 박으로 계속 칠 수 있어요 (시계 방향 그대로면 0.5박과 1.5박이 번갈아 나와요)
+//            S자 구간(2464246 꼴, 90도 회전이 +2 +2 -2 -2 로 반복)은 2칸마다 r 을 쓰면 0.5박 일정한 박이 돼요 (S자 협곡 맵)
+const MAP_TEXT = `
+# 박자궤도 맵 데이터   id | 이름 | 방향열   (위=0, 시계 방향 45°마다 +1)
+0 | 첫 궤도 | 2246666422466664224666642246666664222224202424242020202020202020222206666660222206660606666606660646464646464644222
+4 | 새벽 열차 | 2366666652232222236646664666602220667676767676766666642322232223666656564666602220667676767676767666766676667666 | 8:r;35:x0.5;38:x1;50:r;53:r;77:x2;83:x1
+1 | 불과 얼음 | 242224666606602060222066060666422466464224664642242022464642242022222422222222464646424646466642242024202420202066
+5 | 네온 하이웨이 | 2246660660222221666606460646464606464646064652222422232224222322222166020602060206122020202021666606460646064606460646 | 15:x0.5;19:x1;46:r;49:r;53:x0.5;55:x2;59:x1;63:r;67:r;75:x2;81:x1;86:r;87:r;88:r;89:r;90:r;91:r;92:r;93:r
+2 | 별빛 질주 | 242222242424242222422222022222222202224664242424242464646460602060606460646064606460646464646664646666646422464246424642446602 | 7:r;8:r;9:r;10:r;11:r;12:r;13:r;14:r;19:r;33:x0.5;36:x1;42:r;43:r;44:r;45:r;46:r;47:r;48:r;49:r;73:x2;79:x1;85:r;86:r;87:r;88:r;89:r;90:r;91:r;92:r;99:r;103:r;113:x2;117:x0.5;119:x1
+6 | 골목 불꽃 | 256666666422222366663223666642222222222222276666022122202221222766060606067222276606060606722227667222206660666066664222 | 7:r;26:x2;31:x1;34:x0.5;37:x1;40:r;43:r;53:x0.5;55:x2;59:x1;67:r;68:r;69:r;70:r;71:r;72:r;73:r;74:r;83:r;84:r;85:r;86:r;87:r;88:r;89:r;90:r;104:r
+3 | 혜성 | 21666646423666642464606460646067222206020602060206022222066666666667222206020602060206020206020602060206020602060206 | 7:r;21:x0.5;23:x1;33:r;36:r;46:x2;50:x1;56:x2;59:x0.5;61:x1;63:r;67:r;79:x0.5;81:x1;89:r;103:x2;107:x1
+7 | 은하 철도 | 222225666666602206667676664223232466464242424242424242464646464646464606666666666666666642222222222222242424242424246464646 | 16:x0.5;19:x1;33:x2;36:x1;40:r;41:r;42:r;43:r;44:r;45:r;46:r;47:r;48:r;49:r;50:r;51:r;52:r;53:r;54:r;55:r;70:r;86:x0.5;88:x2;91:x1;99:r;103:r;106:r;107:r;108:r;109:r;110:r;111:r;112:r;113:r;116:r
+8 | 마법진 | 202023232020216666020656566666666666664666006101133555775070022444664767711333553656600222442545577111331434466000220323355777117212243434545454445444242430000206020601000100034430000 | 34:x0.5,z1.8;38:d0.25,t2,f96;134:x1,t1,z1
+
+9 | 도심 야경 | 2422202024242424242424242024242020242424466666666646666646464666424666664246646644222222242422242020202224242424242424202024242 | 9:r;14:r;15:r;16:r;17:r;18:r;19:r;20:r;21:r;22:r;23:r;24:r;25:r;38:x0.5;40:x1;49:x2;53:x1;62:r;83:r;89:r;93:x0.5;95:x2;99:x1;107:r;108:r;109:r;110:r;111:r;112:r;113:r;114:r;115:r;116:r;117:r;118:r
+10 | 빙하 균열 | 2020206020202020202006664646464607664246766602060022201220122020606060606060602206020122122222422242224246422346643224322432232221212 | 8:r;9:r;10:r;11:r;12:r;13:r;14:r;15:r;16:r;17:r;18:r;19:r;25:r;26:r;27:r;28:r;29:r;30:r;31:r;32:r;35:x0.5;38:x1;43:r;48:x2;53:x1;60:r;65:r;66:r;67:r;68:r;69:r;70:r;71:r;72:r;73:r;74:r;75:r;76:r;81:r;91:r;94:r;106:x2;109:x0.5;112:x1;114:r
+11 | 용암 도로 | 2027206022202002224242424212220122464246425252464246424466661664646464666066646664642464246442223222220243222522224246424642 | 9:x0.5;11:x1;14:r;19:r;20:r;21:r;22:r;23:r;24:r;25:r;26:r;34:x2;38:x1;57:r;60:r;63:r;64:r;65:r;66:r;67:r;68:r;69:r;70:r;75:r;85:x0.5;87:x2;94:x1;98:x0.5;100:x1;107:r;112:x2;116:x1
+12 | 초신성 | 2022206022222006660666660666060666002220606060602224202422222020602060202024242424242420220666020202020202022202222222420202 | 18:r;20:x2;24:x1;30:x0.5;32:x1;40:r;41:r;42:r;43:r;44:r;45:r;46:r;47:r;53:r;55:x0.5;57:x2;61:x1;95:r;100:r;101:r;102:r;103:r;104:r;105:r;106:r;107:r;112:r;118:r
+13 | S자 협곡 | 222022202220202224242424202024242202060222222202021222060206020602060232323232060206020602060232324242424242424242446660666424642464246424645664246424642464246424642467676565602060206020602066646424642464246545420242024202420242024202420242024464606460646064606460 | 39:r;43:x0.5;46:x1;54:r;56:r;58:r;60:r;62:r;64:r;66:r;68:r;78:r;80:r;82:r;84:r;86:r;88:r;90:r;92:r;101:x2;107:x1;110:x0.5;112:x2;117:x1;123:r;125:r;127:r;129:r;131:r;133:r;135:r;137:r;143:r;145:r;147:r;149:r;151:r;153:r;155:r;157:r;159:r;161:r;163:r;165:r;171:r;175:r;177:r;179:r;181:r;183:r;185:r;187:r;189:r;198:x2;202:x0.5;204:x1;208:r;211:r;213:r;215:r;217:r;219:r;221:r;223:r;225:r;227:r;229:r;231:r;233:r;235:r;237:r;239:r;241:r;248:r;250:r;252:r;254:r;256:r;258:r;260:r;262:r
+14 | 쌍둥이 별 | 242420222272202222022727200666636607661276127612761276122766766612761276127612765656464646466366363644222727202225632225632563256325632563256324322 | 10:c;21:c;23:c;31:c;38:r,c;40:r,c;42:r,c;44:r,c;46:r,c;48:r,c;50:r,c;52:r,c;54:r,c;57:r,c;64:r,c;66:r,c;68:r,c;70:r,c;72:r,c;74:r,c;76:r,c;78:r,c;93:c;96:c;98:c;105:c;107:c;113:r,c;115:r,c;119:r,c;121:r,c;123:r,c;125:r,c;127:r,c;129:r,c;131:r,c;133:r,c;135:r,c;137:r,c;139:r,c;141:r,c
+`;
+const SQ = Math.SQRT1_2;
+const DIR_VEC = [[0, -1], [SQ, -SQ], [1, 0], [SQ, SQ], [0, 1], [-SQ, SQ], [-1, 0], [-SQ, -SQ]];
+function parseMapText(txt){
+  const out = {}, ev = {}, durs = {};
+  for (const raw of txt.split('\n')){
+    const line = raw.trim();
+    if (!line || line[0] === '#') continue;
+    const parts = line.split('|').map(x => x.trim());
+    if (parts.length >= 3 && parts.length <= 5 && /^\d+$/.test(parts[0]) && /^[0-7]+$/.test(parts[2])){
+      out[parts[0]] = parts[2];
+      if (parts[3]) ev[parts[0]] = parts[3];
+      if (parts[4]) durs[parts[0]] = parts[4].split(',').map(Number);
+    }
+  }
+  return { out, ev, durs };
+}
+const PARSED = parseMapText(MAP_TEXT), CHARTS = PARSED.out, EVENTS = PARSED.ev, DURS = PARSED.durs;
+function parseEvents(str){
+  const out = {};
+  if (!str) return out;
+  for (const seg of str.split(';')){
+    const [i, rest] = seg.split(':');
+    if (rest === undefined || !/^\s*\d+\s*$/.test(i)) continue;
+    const ev = {};
+    for (const tok of rest.split(',')){
+      const t2 = tok.trim();
+      if (t2 === 'r'){ ev.r = true; continue; }
+      if (t2 === 'c'){ ev.c = true; continue; }
+      const c = t2[0], v = parseFloat(t2.slice(1));
+      if (v > 0 && 'xdtzf'.includes(c)) ev[c] = v;
+    }
+    out[+i] = ev;
+  }
+  return out;
+}
+// 방향열 -> 타일 좌표 / 회전각 / 착지 박자
+function loadChart(digits, evStr, durQ){
+  const k = digits.split('').map(Number), al = d => (d * 45 + 270) % 360, evs = parseEvents(evStr);   // 화면 각도 (→ 0°, 시계 방향이 +)
+  let x = 0, y = 0, beat = ORBIT_START_BEAT;
+  const tiles = [{ x, y, beat, p:(al(k[0]) + 180) % 360, dur:1, auto:false, mark:0, rot:1, twirl:false, chord:0 }], thetas = [], cam = [];
+  const st = { x:1, d:null, t:1, anchor:0, cw:true, eff:1, carry:0, chordNext:0 };   // eff: 직전 속도 변화 타일에서 정해진 속도 (다음 속도 변화 타일까지 유지)    // cw: 지금 행성이 시계 방향으로 도는 중인지 (방향 전환 타일에서 뒤집힘)            // 지금 적용 중인 속도 배율 / 고정 길이 / 눌러야 하는 간격
+  for (let i = 0; i < k.length; i++){
+    const e = i > 0 ? evs[i] : null;
+    if (e){
+      if (e.x !== undefined){ st.x = e.x; st.d = null; }
+      if (e.d !== undefined) st.d = e.d;
+      if (e.t !== undefined){ st.t = Math.max(1, Math.round(e.t)); st.anchor = i; }
+      if (e.r){ st.cw = !st.cw; tiles[i].twirl = true; }
+      if (e.z !== undefined || e.f !== undefined) cam.push({ tile:i, z:e.z, f:e.f ? Math.round(e.f) : 0, box:null });
+    }
+    tiles[i].rot = st.cw ? 1 : -1;
+    const th = i === 0 ? 180 : st.cw ? ((al(k[i]) - tiles[i].p) % 360 + 360) % 360 : ((tiles[i].p - al(k[i])) % 360 + 360) % 360;   // 반시계 회전이면 반대쪽으로 잰 각도
+    if (th < 1) throw new Error('맵 오류: ' + i + '번째 타일에서 온 길로 되돌아가요');
+    let dur = i === 0 ? 1 : durQ ? durQ[i - 1] / 4 : st.d !== null ? st.d : th / 180 / st.x;   // durQ: 타일마다 길이를 직접 지정한 맵(음악 파일에서 만든 맵)
+    if (e && (e.x !== undefined || e.d !== undefined)){ const eff = st.d !== null ? 1 / st.d : st.x; tiles[i].mark = eff < st.eff - 1e-9 ? 1 : eff > st.eff + 1e-9 ? 2 : 0; st.eff = eff; }   // 속도가 바뀌는 타일: 1 = 직전보다 느려짐(저속), 2 = 빨라짐(고속). 속도 구간 끝에서 원래 속도로 돌아오는 타일에도 표식이 붙어요
+    if (!durQ && i > 0){
+      if (e && e.c && dur > CHORD_DUR){ st.carry = dur - CHORD_DUR; dur = CHORD_DUR; tiles[i].chord = 1; st.chordNext = 2; }   // 동타: 이 회전은 순식간에, 모자란 시간은 다음 회전이 이어받아요
+      else if (st.carry){ dur += st.carry; st.carry = 0; }
+    }
+    tiles[i].dur = dur;
+    thetas.push(th); beat += dur;
+    x += DIR_VEC[k[i]][0]; y += DIR_VEC[k[i]][1];
+    tiles.push({ x, y, beat, p:(al(k[i]) + 180) % 360, dur:1, auto:(i + 1 - st.anchor) % st.t !== 0, mark:0, rot:1, twirl:false, chord:st.chordNext });
+    st.chordNext = 0;
+  }
+  for (const c of cam){                                 // f: 화면에 맞출 타일 범위의 경계
+    if (!c.f) continue;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let j = c.tile; j <= Math.min(tiles.length - 1, c.tile + c.f); j++){ x0 = Math.min(x0, tiles[j].x); x1 = Math.max(x1, tiles[j].x); y0 = Math.min(y0, tiles[j].y); y1 = Math.max(y1, tiles[j].y); }
+    c.box = [x0, x1, y0, y1];
+  }
+  return { tiles, thetas, cam };
+}
+// ---------- 멜로디: 타일 착지 박자마다 한 음 ----------
+const compCache = {};
+function getComp(mi){ return compCache[mi] || (compCache[mi] = compose(mi)); }
+function compose(mi){
+  const m = MAPS[mi];
+  if (m.custom){                                         // 내 음악으로 만든 맵: 멜로디 합성 없이 음악 파일을 그대로 재생
+    const ch = loadChart(m.custom.digits, '', m.custom.durQ);
+    return { tiles:ch.tiles, thetas:ch.thetas, cam:ch.cam, hitBeats:ch.tiles.slice(1).map(t => t.beat), lead:{} };
+  }
+  const digits = CHARTS[m.id];
+  if (!digits) throw new Error('맵 데이터 없음: ' + m.name);
+  const ch = loadChart(digits, EVENTS[m.id]), hitBeats = ch.tiles.slice(1).filter(t => !t.auto && t.chord !== 2).map(t => t.beat);   // 멜로디/서클 노트는 눌러야 하는 타일만 (동타 한 쌍은 한 번으로)
+  return { tiles:ch.tiles, thetas:ch.thetas, cam:ch.cam, hitBeats, lead:composeLead(m, hitBeats, mulberry32(m.seed * 104729 + 17)) };
+}
+function composeLead(m, hitBeats, rnd){
+  const song = m.song, L = song.lead;
+  const allowed = new Set(song.scale.map(i => (song.key + i) % 12));
+  song.prog.forEach(c => c.tones.forEach(t => allowed.add(t % 12)));
+  const pitches = [];
+  for (let n = L.lo; n <= L.hi; n++) if (allowed.has(n % 12)) pitches.push(n);
+  const N = pitches.length;
+  let prev = 0;
+  for (let i = 1; i < N; i++) if (Math.abs(pitches[i] - L.start) < Math.abs(pitches[prev] - L.start)) prev = i;
+  const bars = {};                                      // 마디별 (박 위치, 다음 타일까지의 길이)
+  hitBeats.forEach((hb, i) => {
+    const b = Math.floor(hb / 4), next = i + 1 < hitBeats.length ? hitBeats[i + 1] : hb + 1;
+    (bars[b] = bars[b] || []).push({ off:hb - b * 4, len:next - hb });
+  });
+  const keyOf = arr => arr.map(o => o.off + ':' + o.len).join(',');
+  const lead = {}, cache = {};
+  for (let b = 1; b < song.form.length; b++){
+    const ons = bars[b];
+    if (!ons) continue;
+    const chord = song.prog[b % song.prog.length], cpc = chord.tones.map(t => t % 12);
+    const isChord = i => cpc.includes(pitches[i] % 12);
+    const key = keyOf(ons), reuse = (b % 4 >= 2 && cache[b - 2] && cache[b - 2].key === key) ? cache[b - 2].rel : null;   // 같은 리듬이면 같은 멜로디 모양 반복
+    const rel = [];
+    for (let j = 0; j < ons.length; j++){
+      let ni;
+      if (j === 0){                                     // 마디 첫 음은 코드 톤 중 가까운 음
+        const near = [];
+        for (let i = 0; i < N; i++) if (isChord(i)) near.push(i);
+        near.sort((x, y) => Math.abs(x - prev) - Math.abs(y - prev));
+        ni = near.length ? near[Math.floor(rnd() * Math.min(2, near.length))] : prev;
+      } else if (reuse){
+        ni = clamp(prev + reuse[j], 0, N - 1);
+      } else {
+        const r = rnd();
+        let dl = r < .34 ? 1 : r < .68 ? -1 : r < .78 ? 2 : r < .88 ? -2 : r < .94 ? 0 : (rnd() < .5 ? 3 : -3);
+        if (prev > N - 4 && dl > 0) dl = -dl;
+        if (prev < 3 && dl < 0) dl = -dl;
+        ni = clamp(prev + dl, 0, N - 1);
+        if (Number.isInteger(ons[j].off) && rnd() < .55){   // 박 위에서는 코드 톤으로
+          for (const dd of [0, 1, -1, 2, -2]){ const c = ni + dd; if (c >= 0 && c < N && isChord(c)){ ni = c; break; } }
+        }
+      }
+      rel.push(ni - prev);
+      lead[(4 * b + ons[j].off) * 4] = { midi:pitches[ni], len:ons[j].len };
+      prev = ni;
+    }
+    cache[b] = { key, rel };
+  }
+  return lead;
+}
+const WIN = { perfect:.05, great:.1, good:.16 };
+const CHORD_DUR = 1 / 32;                                       // 동타: 두 타일 사이 시간(박). 거의 동시에 눌러도 정확하게 판정되도록 아주 짧게
+const ORBIT_START_BEAT = 3;   // 궤도 모드: 카운트 3-2-1(0~2박) 다음 박에 바로 회전 시작
+const MISS_DEG = 120;   // 궤도 모드: 아무 입력 없이 목표 타일을 지나 이 각도만큼 더 돌면 MISS
+const PTS = { perfect:300, great:200, good:100, miss:0 };
+const ACC = { perfect:1, great:.8, good:.5, miss:0 };
+const LABEL = { perfect:'PERFECT', great:'GREAT', good:'GOOD', miss:'MISS' };
+const JCOL = { perfect:'#ffd95a', great:'#7dffb0', good:'#7fb4ff', miss:'#ff5a6e' };
+const TOTAL_BARS = 29;                                       // 기본 곡 길이(마디). 곡마다 form 배열 길이가 마디 수예요
+const barsOf = m => m && m.song ? m.song.form.length : TOTAL_BARS;
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ---------- 설정 / 상태 ---------- */
+const VERSION = 'BETA 0.9';                                  // 배포할 때 버전 표기
+const FEEDBACK_URL = '';                                      // 의견 받을 주소(설문/폼/메일 링크). 비워 두면 안내 링크를 숨겨요
+const cfg = { mode:'orbit', map:Math.max(0, MAPS.findIndex(m => m.id === 1)), diff:1, offset:0, auto:false };   // 기본 선택 맵: 불과 얼음 (저장된 설정이 있으면 그 값으로 덮어써요)   // auto: 자동 플레이(감상용). 저장하지 않고 이 창을 닫으면 꺼져요
+const half = () => DIFFS[cfg.diff].deg;   // 궤도 모드 성공 범위(좌우 °)
+let scene = 'menu';           // menu | play | pause | result
+let level = null, run = null, song = null, lastS = 0;
+let AC = null, master = null, noiseBuf = null;
+let fxClock = 0, menuT = 0;
+const mouse = { x:0, y:0 };
+
+/* ---------- 오디오 ---------- */
+let CX = null;            // 노드를 만들 컨텍스트: 평소엔 AC, 곡을 미리 렌더링하는 동안만 오프라인 컨텍스트
+function initAudio(){
+  if (AC) return;
+  AC = CX = new (window.AudioContext || window.webkitAudioContext)({ latencyHint:'balanced' });   // 판정은 출력 지연을 반영한 시계로 하므로, 버퍼를 넉넉히 잡아 소리 끊김을 줄임
+  master = AC.createGain(); master.gain.value = .85;
+  const comp = AC.createDynamicsCompressor();
+  master.connect(comp); comp.connect(AC.destination);
+}
+function noiseOf(c){                       // 컨텍스트마다 1초짜리 노이즈 버퍼를 한 번만 만들어 재사용
+  if (c.__noise) return c.__noise;
+  const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return c.__noise = b;
+}
+function tone(type, f, t, dur, peak, dest, o = {}){
+  if (SYN.on){ synthTone(type, f, t, dur, peak, o); return; }
+  const os = CX.createOscillator(), gn = CX.createGain();
+  os.type = type; os.frequency.setValueAtTime(f, t);
+  if (o.slide) os.frequency.exponentialRampToValueAtTime(o.slide, t + dur);
+  const a = o.a ?? .005, d = Math.max(dur, a + .01);
+  gn.gain.setValueAtTime(.0001, t);
+  gn.gain.linearRampToValueAtTime(peak, t + a);
+  gn.gain.exponentialRampToValueAtTime(.0001, t + d);
+  let n = os;
+  if (o.lp){ const fl = CX.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp; os.connect(fl); n = fl; }
+  n.connect(gn); gn.connect(dest);
+  os.start(t); os.stop(t + d + .05);
+}
+function noise(t, dur, peak, ftype, freq, dest){
+  if (SYN.on){ synthNoise(t, dur, peak, ftype, freq); return; }
+  const s = CX.createBufferSource(); s.buffer = noiseOf(CX);
+  const fl = CX.createBiquadFilter(); fl.type = ftype; fl.frequency.value = freq;
+  const gn = CX.createGain();
+  gn.gain.setValueAtTime(peak, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(fl); fl.connect(gn); gn.connect(dest);
+  s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+}
+const kick = (t, d) => tone('sine', 160, t, .32, .95, d, { slide:42, a:.001 });
+function snare(t, d){ noise(t, .16, .35, 'bandpass', 1900, d); tone('triangle', 190, t, .1, .18, d, { a:.001 }); }
+function clap(t, d){ [0, .012, .024].forEach(o => noise(t + o, .03, .22, 'bandpass', 1500, d)); noise(t + .03, .14, .16, 'bandpass', 1500, d); }
+function schedStep(sg, s, t){
+  const bus = sg.bus, bar = Math.floor(s / 16), st = s % 16, def = sg.def, sd = sg.stepDur, bt = sg.beat;
+  const ln = sg.lead[s];
+  if (ln){                                        // 행성이 타일에 닿는 순간마다 울리는 멜로디 (차트와 곡이 같은 박자)
+    const TB = def.form.length, I3 = bar < TB ? def.form[bar] : 3, L = def.lead;
+    const g = L.gain * (I3 === 1 ? .8 : I3 === 2 ? .95 : 1.1), f = mtof(ln.midi), dur = Math.max(bt * ln.len * .92, sd * 1.5);
+    if (L.det){
+      tone(L.wave, f * (1 + L.det), t, dur, g * .55, bus, { a:.006, lp:L.lp });
+      tone(L.wave, f * (1 - L.det), t, dur, g * .55, bus, { a:.006, lp:L.lp });
+    } else tone(L.wave, f, t, dur, g, bus, { a:.006, lp:L.lp });
+    if (I3 === 3 && L.shimmer) tone('sine', f * 2, t, dur * .7, g * .25, bus, { a:.006 });
+  }
+  if (bar >= def.form.length){
+    if (s === def.form.length * 16){
+      kick(t, bus); noise(t, 1.6, .28, 'highpass', 5000, bus);
+      const c = def.prog[0];
+      [c.tones[0] - 12, c.tones[1] - 12, c.tones[2] - 12, c.root + 12].forEach(m => tone('triangle', mtof(m), t, 1.6, .12, bus, { a:.01 }));
+    }
+    return;
+  }
+  const I = def.form[bar], ch = def.prog[bar % def.prog.length];
+  if (I === 0){                                   // 카운트인: 3-2-1 은 낮은 음, 회전 시작 박은 높은 음
+    if (st % 4 === 0){ tone('sine', st === 12 ? 1320 : 880, t, .06, .18, bus); noise(t, .04, .1, 'highpass', 7000, bus); }
+    return;
+  }
+  const k = I - 1, d = def.drums, has = arr => arr[k].includes(st), sw = st % 4 === 2 ? sd * (def.swing || 0) : 0;
+  if (has(d.kick)) kick(t, bus);
+  if (has(d.snare)) snare(t, bus);
+  if (has(d.clap)) clap(t, bus);
+  if (has(d.hat)) noise(t + sw, .035, st % 4 === 2 ? .13 : .08, 'highpass', 7500, bus);
+  if (has(d.ohat)) noise(t + sw, .16, .1, 'highpass', 7000, bus);
+  if (d.crash && st === 0 && I > (def.form[bar - 1] || 0)) noise(t, 1.2, .2, 'highpass', 5000, bus);        // 더 센 구간이 시작될 때 크래시
+  if (d.fill && st >= 12 && bar + 1 < def.form.length && def.form[bar + 1] > I) snare(t, bus);                    // 더 센 구간 직전 스네어 롤
+  const b = def.bass;
+  if (b.steps[k].includes(st)){
+    const up = b.up[k].includes(st) ? 12 : 0;
+    tone(b.wave, mtof(ch.root + up), t, sd * b.len[k], b.gain, bus, { lp:b.lp, a:.004 });
+  }
+  const ar = def.arp, ev = ar.every[k];
+  if (ev && st % ev === 0){
+    const idx = [0, 1, 2, 1][(st / ev) % 4];
+    tone(ar.wave, mtof(ch.tones[idx]), t + sw, sd * ar.len, ar.gain, bus, { a:.003, lp:ar.lp });
+  }
+  if (st === 0){ const p = def.pad; ch.tones.forEach(m => tone(p.wave, mtof(m + p.oct), t, bt * 3.8, p.gain, bus, { a:p.a, lp:p.lp })); }
+}
+
+// ---------- 곡 합성: 순수 자바스크립트 ----------
+// 곡을 WebAudio 노드로 미리 렌더링하지 않고, 파형(오실레이터/필터/엔벨로프)을 직접 계산해서 하나의 오디오 버퍼로 만들어요.
+// 오디오 스레드를 쓰지 않아서 플레이 중에 소리가 끊기거나 화면이 버벅이는 일이 없고, 몇 ms 씩 나눠서 일하므로 메뉴도 끊기지 않아요.
+// 곡 준비는 시작 전(선택 화면~대기 화면)에 끝나고, 플레이 중에는 합성 작업이 전혀 돌지 않아요.
+const SONG_SR = 32000;                                   // 합성 샘플레이트 (재생할 때 브라우저가 자동으로 맞춰 줘요)
+const SYN = { on:false, sr:SONG_SR, out:null, len:0, seed:2463534242 };
+const TAU = Math.PI * 2;
+function polyBlep(t, dt){                                // 톱니/사각파의 계단을 부드럽게 해서 지직거리는 앨리어싱을 줄임
+  if (t < dt){ t /= dt; return t + t - t * t - 1; }
+  if (t > 1 - dt){ t = (t - 1) / dt; return t * t + t + t + 1; }
+  return 0;
+}
+function biquad(type, freq, sr, Q){                      // RBJ 쌍이차 필터 계수 [b0, b1, b2, a1, a2]
+  const w0 = TAU * Math.min(freq, sr * .45) / sr, cs = Math.cos(w0), al = Math.sin(w0) / (2 * Q), a0 = 1 + al;
+  let b0, b1, b2;
+  if (type === 'lowpass'){ b0 = (1 - cs) / 2; b1 = 1 - cs; b2 = b0; }
+  else if (type === 'highpass'){ b0 = (1 + cs) / 2; b1 = -(1 + cs); b2 = b0; }
+  else { b0 = al; b1 = 0; b2 = -al; }                    // bandpass
+  return [b0 / a0, b1 / a0, b2 / a0, -2 * cs / a0, (1 - al) / a0];
+}
+function toneLoop(dst, off, n, na, dec, peak, kind, f, sr, slide, o){      // 음 하나의 파형을 dst 에 더해 넣고, 실제로 쓴 샘플 수를 돌려줘요
+  let lp = false, z1 = 0, z2 = 0, b0 = 0, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
+  if (o.lp){ const c = biquad('lowpass', o.lp, sr, 1.122); b0 = c[0]; b1 = c[1]; b2 = c[2]; a1 = c[3]; a2 = c[4]; lp = true; }
+  let ph = 0, fr = f / sr, env = 1e-4, i = 0;
+  for (; i < n; i++){
+    if (i < na) env = 1e-4 + (peak - 1e-4) * (i / na); else { env *= dec; if (env < 4e-4) break; }
+    let x;
+    if (kind === 0) x = Math.sin(TAU * ph);
+    else if (kind === 1) x = 4 * Math.abs(ph - Math.floor(ph + .5)) - 1;
+    else if (kind === 2) x = 2 * ph - 1 - polyBlep(ph, fr);
+    else { x = ph < .5 ? 1 : -1; x += polyBlep(ph, fr); x -= polyBlep(ph + .5 >= 1 ? ph - .5 : ph + .5, fr); }
+    if (lp){ const y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; x = y; }
+    dst[off + i] += x * env;
+    ph += fr; if (ph >= 1) ph -= 1;
+    fr *= slide;
+  }
+  return i;
+}
+// 합성 속도: 같은 음(종류, 높이, 길이, 크기, 옵션이 같은 음)이 곡 안에서 두 번째로 나오면 파형을 한 번만 계산해 두고, 그다음부터는 복사해서 섞어요 (소리는 같아요)
+const TCACHE = new Map(), TSEEN = new Set(); let tcBytes = 0;
+function toneClear(){ TCACHE.clear(); TSEEN.clear(); tcBytes = 0; }
+function synthTone(type, f, t, dur, peak, o){
+  const sr = SYN.sr, out = SYN.out, i0 = Math.round(t * sr);
+  if (i0 < 0 || i0 >= SYN.len) return;
+  const a = o.a !== undefined ? o.a : .005, d = Math.max(dur, a + .01);
+  const na = Math.max(1, Math.round(a * sr)), nd = Math.max(1, Math.round((d - a) * sr)), nFull = na + nd, n = Math.min(nFull, SYN.len - i0);
+  const dec = Math.pow(1e-4 / peak, 1 / nd), slide = o.slide ? Math.pow(o.slide / f, 1 / Math.max(1, Math.round(d * sr))) : 1;
+  const kind = type === 'sine' ? 0 : type === 'triangle' ? 1 : type === 'sawtooth' ? 2 : 3;
+  if (n === nFull){                                         // 곡 끝에서 잘리는 음은 캐시하지 않아요
+    const key = type + '|' + f + '|' + dur + '|' + peak + '|' + JSON.stringify(o), hit = TCACHE.get(key);
+    if (hit){ for (let i = 0, m = hit.length; i < m; i++) out[i0 + i] += hit[i]; return; }
+    if (TSEEN.has(key) && nFull * 4 <= 1572864 && tcBytes < 33554432){
+      const buf = new Float32Array(n), cnt = toneLoop(buf, 0, n, na, dec, peak, kind, f, sr, slide, o), sub = cnt < n ? buf.slice(0, cnt) : buf;
+      TCACHE.set(key, sub); tcBytes += sub.length * 4;
+      for (let i = 0, m = sub.length; i < m; i++) out[i0 + i] += sub[i];
+      return;
+    }
+    TSEEN.add(key);
+  }
+  toneLoop(out, i0, n, na, dec, peak, kind, f, sr, slide, o);
+}
+function synthNoise(t, dur, peak, ftype, freq){
+  const sr = SYN.sr, out = SYN.out, i0 = Math.round(t * sr);
+  if (i0 < 0 || i0 >= SYN.len) return;
+  const n = Math.min(Math.max(1, Math.round(dur * sr)), SYN.len - i0), dec = Math.pow(1e-4 / peak, 1 / n);
+  const c = biquad(ftype, freq, sr, ftype === 'bandpass' ? 1 : 1.122), b0 = c[0], b1 = c[1], b2 = c[2], a1 = c[3], a2 = c[4];
+  let z1 = 0, z2 = 0, env = peak, s = SYN.seed | 0;
+  for (let i = 0; i < n; i++){
+    s ^= s << 13; s ^= s >>> 17; s ^= s << 5;            // xorshift32 백색 잡음
+    const x = (s >>> 0) / 2147483648 - 1, y = b0 * x + z1;
+    z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y;
+    out[i0 + i] += y * env; env *= dec;
+    if (env < 4e-4) break;
+  }
+  SYN.seed = s;
+}
+const yieldTask = (() => { if (typeof MessageChannel !== 'function') return fn => setTimeout(fn, 0); const mc = new MessageChannel(); let f = null; mc.port1.onmessage = () => { const g = f; f = null; if (g) g(); }; return fn => { f = fn; mc.port2.postMessage(0); }; })();   // setTimeout(0) 은 4ms 이상 걸려서 합성이 느려져요
+let songSegs = null, wantMi = -1;        // 곡 준비 상태 (선택한 맵의 합성 작업)
+function songLoaded(mi){ return !!(songSegs && songSegs.mi === mi && songSegs.startOk); }
+function renderSong(mi){
+  wantMi = mi;
+  if (songSegs && songSegs.mi === mi) return songSegs.ready;
+  if (MAPS[mi].custom){                                  // 이미 디코딩된 음악 파일: 합성할 것이 없음
+    songSegs = { mi, startOk:true, ready:Promise.resolve(), buf:MAPS[mi].custom.buf, custom:true };
+    return songSegs.ready;
+  }
+  const m = MAPS[mi], beat = 60 / m.bpm, len = Math.ceil((barsOf(m) * 4 * beat + 3) * SONG_SR);
+  const st = { mi, startOk:false, ready:null, out:new Float32Array(len), buf:null, step:0, resolve:null,
+               sg:{ beat, def:m.song, lead:getComp(mi).lead, stepDur:beat / 4, bus:null }, gain:.9 * (m.song.vol || 1) };
+  songSegs = st;
+  st.ready = new Promise(res => { st.resolve = res; });
+  const tick = () => {
+    if (songSegs !== st){ toneClear(); return; }          // 다른 맵을 고르면 중단
+    if (wantMi !== st.mi){ songSegs = null; return; }
+    let done = false;
+    try { done = synthRun(st, scene === 'play' ? 3 : 7); }
+    catch (err){ console.error(err); st.failed = true; toast('곡을 만드는 중 오류가 났어요. 다른 맵을 골라 보세요. (' + ((err && err.message) || err) + ')', 12000); return; }
+    if (done) return;
+    if (scene === 'play') setTimeout(tick, 12); else yieldTask(tick);
+  };
+  setTimeout(tick, 0);
+  return st.ready;
+}
+function synthRun(st, budgetMs){                         // 정해진 시간(ms)만큼만 합성하고 돌아옴. 끝나면 true
+  const t0 = performance.now(), last = st.sg.def.form.length * 16;
+  if (st.step === 0) toneClear();
+  SYN.on = true; SYN.sr = SONG_SR; SYN.out = st.out; SYN.len = st.out.length;
+  try {
+    while (st.step <= last){
+      schedStep(st.sg, st.step, st.step * st.sg.stepDur); st.step++;
+      if (performance.now() - t0 > budgetMs) break;
+    }
+  } finally { SYN.on = false; }
+  if (st.step <= last) return false;
+  const o = st.out, g2 = st.gain;
+  for (let i = 0; i < o.length; i++) o[i] *= g2;
+  toneClear(); SYN.out = null; SYN.len = 0; st.startOk = true; st.resolve();
+  return true;
+}
+function startSong(mi){
+  const m = MAPS[mi], S = AC.currentTime + .35, st = songSegs;
+  if (!st.buf){ st.buf = AC.createBuffer(1, st.out.length, SONG_SR); st.buf.copyToChannel(st.out, 0); st.out = null; }   // 복사한 뒤 원본 배열은 메모리에서 풀어요
+  const gn = AC.createGain(); gn.gain.value = 1; gn.connect(master);
+  const src = AC.createBufferSource(); src.buffer = st.buf; src.connect(gn);
+  if (m.custom) src.start(S, Math.max(0, m.custom.t0)); else src.start(S);          // 내 음악: 첫 박이 있는 위치부터 재생해서 곡 시계 0 = 첫 박
+  song = { S, gn, srcs:[src], mi, bpm:m.bpm, beat:60 / m.bpm }; lastS = S;
+}
+function stopSong(fade){
+  if (!song) return;
+  const sg = song; song = null;
+  try {
+    const n = AC.currentTime, f = fade || .05;
+    sg.gn.gain.cancelScheduledValues(n); sg.gn.gain.setValueAtTime(sg.gn.gain.value, n); sg.gn.gain.linearRampToValueAtTime(0, n + f);
+    sg.srcs.forEach(src => { try { src.stop(n + f + .05); } catch (e) {} });
+  } catch (e) {}
+  setTimeout(() => { try { sg.gn.disconnect(); } catch (e) {} }, 1500);
+}
+function sfxHit(kind){
+  if (!AC) return;
+  const t = AC.currentTime;
+  if (kind === 'miss'){ tone('triangle', 110, t, .18, .22, master, { a:.002, lp:500 }); return; }
+  tone('sine', kind === 'perfect' ? 1760 : kind === 'great' ? 1320 : 990, t, .07, .2, master, { a:.001 });
+  noise(t, .03, .1, 'highpass', 4000, master);
+}
+function sfxBoom(){
+  if (!AC) return;
+  const t = AC.currentTime;
+  tone('sine', 140, t, .7, .55, master, { slide:28, a:.002 });
+  noise(t, .5, .35, 'lowpass', 1400, master);
+  tone('sine', 70, t + .25, 1.5, .16, master, { slide:520, a:.2 });
+}
+// ---- 시계: 입력이 '실제로 눌린 순간'을 귀로 듣는 오디오 시간으로 바꿔요 ----
+// getOutputTimestamp 는 (오디오 시각, 화면 시각) 한 쌍을 줘서 오디오 출력 지연까지 반영돼요. 없으면 currentTime 에서 출력 지연을 빼요.
+function audioClock(perfMs){
+  if (typeof AC.getOutputTimestamp === 'function'){
+    try {
+      const ts = AC.getOutputTimestamp();
+      if (ts && ts.performanceTime > 0 && ts.contextTime >= 0 && Math.abs(ts.performanceTime - performance.now()) < 250)
+        return ts.contextTime + (perfMs - ts.performanceTime) / 1000;
+    } catch (e) {}
+  }
+  const lat = Number.isFinite(AC.outputLatency) ? clamp(AC.outputLatency, 0, .3) : 0;
+  return AC.currentTime - lat + (perfMs - performance.now()) / 1000;
+}
+function songT(perfMs){ return audioClock(perfMs === undefined ? performance.now() : perfMs) - (song ? song.S : lastS) - cfg.offset / 1000; }
+// 이벤트 타임스탬프(하드웨어 입력 시각). 핸들러가 늦게 실행돼도 눌린 시각 그대로 판정해요. 값이 이상하면 지금 시각을 써요.
+function evPerf(e){ const age = performance.now() - e.timeStamp; return (age >= 0 && age < 1000) ? e.timeStamp : performance.now(); }
+
+/* ---------- 레벨 생성 ---------- */
+function genOrbit(mi){
+  const m = MAPS[mi], c = getComp(mi), beatLen = 60 / m.bpm;
+  const tiles = c.tiles.map(t => ({ x:t.x, y:t.y, beat:t.beat, p:t.p, dur:t.dur, auto:t.auto, mark:t.mark, rot:t.rot, twirl:t.twirl, chord:t.chord }));
+  const hits = tiles.slice(1).map(t => ({ time:t.beat * beatLen, x:t.x, y:t.y, auto:t.auto }));
+  const N = tiles.length - 1, nr = new Array(N + 2); nr[N + 1] = N + 1;                    // nr[j] = j 이후 처음으로 눌러야 하는 타일
+  for (let j = N; j >= 1; j--) nr[j] = tiles[j].auto ? nr[j + 1] : j;
+  return { type:'orbit', tiles, thetas:c.thetas.slice(), hits, beat:beatLen, cur:0, cam:c.cam, camI:0, nr, total:hits.filter(h => !h.auto).length,
+           endT:m.custom ? hits[hits.length - 1].time + 1.5 : Math.max(hits[hits.length - 1].time + 1.2, barsOf(m) * 4 * beatLen + .6) };
+}
+function genCircles(mi){
+  const m = MAPS[mi], c = getComp(mi), beatLen = 60 / m.bpm, rnd = mulberry32(5003 * m.seed);
+  const notes = [];
+  let px = 320, py = 240, pa = rnd() * 6.28, lastBeat = null, combo = 0, colorIdx = 0, lastBar = -1;
+  for (const hb of c.hitBeats){                         // 궤도 모드 타일 착지 박자와 같은 위치에 원을 배치
+    const bar = Math.floor(hb / 4), gap = lastBeat === null ? 1 : hb - lastBeat;
+    const dist = clamp(gap * 120 + 30 + (rnd() - .5) * 30, 60, 250);
+    let ang = pa, nx = px, ny = py, found = false;
+    for (let tr = 0; tr < 24; tr++){
+      ang = tr < 12 ? pa + (rnd() - .5) * Math.PI * 1.1 : rnd() * Math.PI * 2;
+      nx = px + Math.cos(ang) * dist; ny = py + Math.sin(ang) * dist;
+      if (nx > 70 && nx < 570 && ny > 70 && ny < 410){ found = true; break; }
+    }
+    if (!found){ ang = Math.atan2(240 - py, 320 - px); nx = px + Math.cos(ang) * Math.min(dist, 120); ny = py + Math.sin(ang) * Math.min(dist, 120); }
+    if (bar % 2 === 1 && bar !== lastBar){ combo = 1; colorIdx++; } else combo++;
+    lastBar = bar;
+    notes.push({ x:nx, y:ny, t:hb * beatLen, num:combo, col:colorIdx % 4 });
+    px = nx; py = ny; pa = ang; lastBeat = hb;
+  }
+  return { type:'circle', notes, beat:beatLen, ar:clamp(1.6 * beatLen, .65, .95),
+           endT:m.custom ? notes[notes.length - 1].t + 1.5 : Math.max(notes[notes.length - 1].t + 1.2, barsOf(m) * 4 * beatLen + .6) };
+}
+
+/* ---------- 게임 진행 ---------- */
+function newRun(total){
+  return { score:0, judged:0, accSum:0, errSum:0, hitN:0, marks:[], barAvg:0, counts:{ perfect:0, great:0, good:0, miss:0 }, next:0, total, fx:[] };
+}
+function startGame(){
+  initAudio(); AC.resume();
+  stopSong(.03);
+  level = cfg.mode === 'orbit' ? genOrbit(cfg.map) : genCircles(cfg.map);
+  run = newRun(cfg.mode === 'orbit' ? level.total : level.notes.length);
+  camX = 0; camY = 0; camS = 0; fxClock = 0;
+  scene = 'ready';          // 아무 키/터치를 기다림 (곡은 아직 시작 전)
+  updateAutoUI();
+  run.wantStart = false;
+  renderSong(cfg.map).then(() => { if (scene === 'ready' && run && run.wantStart) beginPlay(); }).catch(err => console.error(err));   // 곡이 아직 만들어지는 중이면 끝나는 즉시 시작
+  ['#menu', '#select', '#world', '#pause', '#result'].forEach(s => $(s).classList.add('hidden')); world.open = false;
+  $('#hud').classList.remove('hidden');
+  progV = -1; setProg(0);
+  updateHUD(true);
+}
+function beginPlay(){
+  if (scene !== 'ready') return;
+  if (!songLoaded(cfg.map)){ run.wantStart = true; toast('곡을 준비하는 중이에요. 잠시만 기다려 주세요', 0); return; }   // 곡 준비 중: 입력은 기억해 두었다가 준비되면 바로 시작
+  toastOff(); AC.resume(); startSong(cfg.map); scene = 'play';
+}
+function toMenu(){
+  cfg.auto = false; updateAutoUI();                      // 자동 플레이는 메뉴로 나가면 꺼져요 (실수로 켜 둔 채 시작하지 않게)
+  if (AC) AC.resume();
+  stopSong(.1); scene = 'menu';
+  ['#pause', '#result', '#hud', '#select', '#world'].forEach(s => $(s).classList.add('hidden')); world.open = false;
+  $('#menu').classList.remove('hidden'); refreshBest();
+}
+function toSelect(){                                     // 게임 중 -> 그 게임의 메뉴(맵/난이도 선택). 거기서 Esc 를 한 번 더 누르면 게임 선택 메뉴
+  cfg.auto = false; updateAutoUI();
+  if (AC) AC.resume();
+  stopSong(.1); scene = 'menu';
+  ['#pause', '#result', '#hud'].forEach(s => $(s).classList.add('hidden'));
+  openSelect(cfg.mode);
+}
+function pauseGame(){
+  if (scene !== 'play') return;
+  scene = 'pause'; AC.suspend(); updateAutoUI(); $('#pause').classList.remove('hidden');
+}
+function resumeGame(){
+  if (scene !== 'pause') return;
+  $('#pause').classList.add('hidden'); AC.resume(); scene = 'play';
+}
+function bestKey(){ return 'rhythm_best_' + cfg.mode + '_m' + MAPS[cfg.map].id + '_' + cfg.diff; }
+function getBest(){ try { return parseInt(localStorage.getItem(bestKey()) || '0', 10) || 0; } catch (e) { return 0; } }
+function setBest(v){ try { localStorage.setItem(bestKey(), String(v)); } catch (e) {} }
+function refreshBest(){
+  const b = getBest();
+  $('#bestLine').textContent = b ? '이 모드·난이도 최고 점수 ' + b.toLocaleString() : '';
+}
+function accPct(){ return run.judged ? run.accSum / run.judged * 100 : 100; }
+function updateHUD(){
+  $('#score').textContent = run.score.toLocaleString();
+  $('#acc').textContent = accPct().toFixed(2) + '%';
+}
+// e: 정확도 바 위치. 목표 기준 오차를 -50 ~ +50 으로 환산한 값 (음수 = 빠름, 양수 = 느림)
+function applyJudge(kind, x, y, label, e){
+  const r = run;
+  r.counts[kind]++; r.judged++; r.accSum += ACC[kind];
+  if (kind !== 'miss'){ r.score += PTS[kind]; r.errSum += Math.abs(e || 0); r.hitN++; }
+  r.marks.push({ e: e || 0, kind, t0: fxClock });
+  if (r.marks.length > 14) r.marks.shift();
+  const col = JCOL[kind];
+  if (!(kind === 'miss' && cfg.mode === 'orbit')) r.fx.push({ kind:'ring', x, y, t0:fxClock, dur:.45, col, r0:.35, r1:.9 });
+  r.fx.push({ kind:'text', x, y, t0:fxClock, dur:.6, col, text:label || LABEL[kind] });
+  if (kind !== 'miss'){
+    const sc = cfg.mode === 'orbit' ? 1 : 70;
+    for (let i = 0, ns = lowFx ? 4 : 9; i < ns; i++){
+      const a = Math.random() * 6.283, sp = (1 + Math.random() * 1.6) * sc;
+      r.fx.push({ kind:'spark', x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, t0:fxClock, dur:.5, col });
+    }
+  }
+  sfxHit(kind); updateHUD();
+}
+const judgeNorm = e => { const a = Math.abs(e); return a <= 15.625 ? 'perfect' : a <= 31.25 ? 'great' : 'good'; };
+function timingLabel(kind, e){ return kind === 'perfect' ? LABEL.perfect : LABEL[kind] + (e < 0 ? ' 빠름' : ' 느림'); }
+function orbitPress(perfMs){
+  if (cfg.auto) return;                                // 자동 플레이 중에는 직접 입력을 받지 않아요
+  const hits = level.hits;
+  let k = run.next;
+  while (k < hits.length && hits[k].auto) k++;       // 자동으로 지나가는 타일은 건너뛰고, 다음에 눌러야 하는 타일을 목표로
+  if (k >= hits.length) return;
+  const h = hits[k], t = songT(perfMs);
+  const deg = (t - h.time) / jbeat() * 180;    // 목표 타일 방향과 행성의 각도 차이(°)
+  const hd = half();
+  const e = deg / hd * 50;                   // 정확도 바/판정용 값 (-50 ~ +50 = 성공 범위)
+  if (k === 0 && deg < -hd) return;          // 첫 회전이 시작되기 전 입력은 무시
+  if (Math.abs(deg) > hd){                         // 난이도별 성공 범위 밖 입력은 MISS
+    applyJudge('miss', h.x, h.y, null, e); failGame(t); return;
+  }
+  const kind = judgeNorm(e);
+  run.next = k + 1; applyJudge(kind, h.x, h.y, timingLabel(kind, e), e);   // 건너뛴 자동 타일도 함께 지나감
+}
+function circleClick(px, py, perfMs){
+  if (cfg.auto) return;
+  const notes = level.notes;
+  if (run.next >= notes.length) return;
+  const n = notes[run.next], w = DIFFS[cfg.diff].win;
+  const err = songT(perfMs) - n.t;
+  if (err < -WIN.good * w * 1.5 || err > WIN.good * w) return;
+  const fx = (px - ox) / fs, fy = (py - oy) / fs;
+  if (Math.hypot(fx - n.x, fy - n.y) > CR * 1.15) return;
+  const e = clamp(err / (WIN.good * w) * 50, -50, 50), kind = judgeNorm(e);
+  run.next++; applyJudge(kind, n.x, n.y, timingLabel(kind, e), e);
+}
+// 판정 범위(각도)를 시간으로 바꿀 때 쓰는 박자: BPM 이 300 을 넘어도 판정이 사람이 칠 수 없을 만큼 좁아지지 않게 300 BPM 기준을 하한으로
+function jbeat(){ return Math.max(level.beat, .2); }
+let toastT = 0;
+function toast(msg, ms){ const el = $('#toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toastT); if (ms) toastT = setTimeout(() => el.classList.add('hidden'), ms); }
+function toastOff(){ clearTimeout(toastT); $('#toast').classList.add('hidden'); }
+window.addEventListener('error', e => { if (e && e.message) toast('오류가 났어요: ' + e.message, 12000); });          // 문제가 생기면 화면에 이유를 보여줘서 알려 주기 쉽게
+window.addEventListener('unhandledrejection', e => toast('오류가 났어요: ' + ((e.reason && e.reason.message) || e.reason), 12000));
+function autoPlay(t){                                   // 자동 플레이: 눌러야 하는 시각이 되면 정확히 퍼펙트로 처리
+  run.autoUsed = true;
+  if (level.type === 'orbit'){
+    const hits = level.hits;
+    for (;;){
+      let k = run.next; while (k < hits.length && hits[k].auto) k++;
+      if (k >= hits.length || t < hits[k].time) break;
+      const h = hits[k]; run.next = k + 1; applyJudge('perfect', h.x, h.y, null, 0);
+    }
+  } else {
+    const notes = level.notes;
+    while (run.next < notes.length && t >= notes[run.next].t){ const n = notes[run.next]; run.next++; applyJudge('perfect', n.x, n.y, 'PERFECT', 0); }
+  }
+}
+function updateAutoUI(){
+  $('#btnAuto').textContent = '자동 플레이 (감상용): ' + (cfg.auto ? '켜짐' : '꺼짐');
+  $('#autoToggle').checked = cfg.auto;
+  $('#autoTag').classList.toggle('hidden', !(cfg.auto && (scene === 'play' || scene === 'pause' || scene === 'ready')));
+}
+function updateLogic(t){
+  const w = DIFFS[cfg.diff].win;
+  if (cfg.auto) autoPlay(t);
+  if (level.type === 'orbit'){
+    const hits = level.hits;
+    while (run.next < hits.length && hits[run.next].auto && t >= hits[run.next].time) run.next++;   // 자동 통과 타일: 입력 없이 시간이 되면 지나감
+    if (run.next < hits.length && t > hits[run.next].time + jbeat() * MISS_DEG / 180){
+      const h = hits[run.next];            // 목표 타일을 지나 MISS_DEG(120°) 더 돈 시점
+      applyJudge('miss', h.x, h.y, null, (t - h.time) / jbeat() * 180 / half() * 50);   // run.next는 올리지 않음: 피벗이 다음 칸으로 넘어가지 않음
+      failGame(t); return;
+    }
+  } else {
+    const notes = level.notes;
+    if (run.next < notes.length && t > notes[run.next].t + WIN.good * w + .03){   // 30ms 여유: 늦게 처리된 입력도 놓치지 않음
+      const n = notes[run.next]; run.next++; applyJudge('miss', n.x, n.y, null, 50);
+      failGame(n.t - .001); return;
+    }
+  }
+  setProg(t / level.endT);
+  if (t > level.endT) finishGame();
+}
+function failGame(freezeT){
+  if (scene !== 'play') return;
+  run.failT = freezeT;                       // 화면을 miss 난 순간에 멈춤 (다음 칸으로 넘어가지 않음)
+  if (cfg.mode === 'orbit'){ run.boom = makeBoom(freezeT); sfxBoom(); }
+  else tone('sawtooth', 220, AC.currentTime, .55, .25, master, { slide:50, lp:900, a:.005 });
+  finishGame(true);
+}
+function finishGame(failed){
+  if (scene !== 'play') return;
+  scene = 'result'; stopSong(failed ? .15 : .8); updateAutoUI();
+  $('#hud').classList.add('hidden');
+  const acc = accPct();
+  const grade = failed ? 'F' : run.counts.miss === 0 && acc >= 97 ? 'S' : acc >= 95 ? 'A' : acc >= 88 ? 'B' : acc >= 75 ? 'C' : 'D';
+  const gc = { S:'#ffd95a', A:'#7dffb0', B:'#7fd4ff', C:'#c8a6ff', D:'#ff7a8c', F:'#ff4d5e' };
+  const gl = $('#gradeLetter'); gl.textContent = grade; gl.style.color = gc[grade]; gl.style.textShadow = '0 0 30px ' + gc[grade];
+  $('#resScore').textContent = run.score.toLocaleString();
+  $('#resAcc').textContent = '정확도 ' + acc.toFixed(2) + '%';
+  const c = run.counts;
+  const avg = run.hitN ? run.errSum / run.hitN : 0;
+  const avgErr = cfg.mode === 'orbit' ? (avg / 50 * half()).toFixed(1) + '°' : Math.round(avg / 50 * WIN.good * DIFFS[cfg.diff].win * 1000) + 'ms';
+  $('#resStats').innerHTML =
+    '<div><span>퍼펙트</span><b>' + c.perfect + '</b></div><div><span>그레이트</span><b>' + c.great + '</b></div>' +
+    '<div><span>굿</span><b>' + c.good + '</b></div><div><span>미스</span><b>' + c.miss + '</b></div>' +
+    '<div><span>평균 오차</span><b>' + avgErr + '</b></div><div><span>노트</span><b>' + run.total + '</b></div>';
+  const prev = getBest();
+  if (run.autoUsed){
+    $('#resBest').textContent = '자동 플레이로 감상한 기록은 저장되지 않아요.';
+  } else if (failed){
+    const pct = Math.round(clamp(run.failT / level.endT * 100, 0, 100));
+    $('#resBest').textContent = '미스가 나서 게임이 끝났어요. 진행도 ' + pct + '%';
+  } else if (run.score > prev){ setBest(run.score); $('#resBest').textContent = prev ? '최고 점수를 갱신했어요!' : '첫 기록이에요!'; }
+  else $('#resBest').textContent = '최고 점수 ' + prev.toLocaleString();
+  const keyMode = failed && cfg.mode === 'orbit';
+  $('#resHint').classList.toggle('hidden', !keyMode);
+  const delay = keyMode ? 2200 : 1100;       // 궤도 실패는 블랙홀 연출을 볼 시간을 둠
+  run.keyAt = keyMode ? performance.now() + delay + 300 : Infinity;   // 연타하던 키로 바로 재시작되지 않도록 여유를 둠
+  if (failed) setTimeout(() => { if (scene === 'result') $('#result').classList.remove('hidden'); }, delay);
+  else $('#result').classList.remove('hidden');
+}
+
+/* ---------- 그리기 공통 ---------- */
+const FUT_FILL = '#465caa', FUT_STROKE = '#aac3ff';
+function drawBackground(tm, beat, px, py){
+  g.clearRect(0, 0, W, H);                           // 캔버스는 투명: 배경(그라데이션/별)은 CSS, 여기서는 박자에 맞춰 퍼지는 링만
+  const bp = tm / beat, pulse = Math.pow(1 - (((bp % 1) + 1) % 1), 3);
+  g.strokeStyle = 'rgba(120,160,255,' + (.05 + .12 * pulse) + ')'; g.lineWidth = 2;
+  g.beginPath(); g.arc(W / 2, H / 2, Math.min(W, H) * (.28 + .05 * pulse), 0, 7); g.stroke();
+}
+const UNIT_RR = new Path2D();                         // 한 변이 1 인 둥근 사각형: 타일은 이것을 변환(위치/회전/크기)만 바꿔 그려요 (경로를 매번 만들지 않음)
+{ const a = .5, r = .18; UNIT_RR.moveTo(-a + r, -a); UNIT_RR.arcTo(a, -a, a, a, r); UNIT_RR.arcTo(a, a, -a, a, r); UNIT_RR.arcTo(-a, a, -a, -a, r); UNIT_RR.arcTo(-a, -a, a, -a, r); UNIT_RR.closePath(); }
+const TS_K = .82;                                      // 타일 기준 크기: 칸 간격의 82%
+const TILE_LEN = 1.0, TILE_WID = .74;                  // 타일 모양(칸 간격 대비): 길이(로컬 x, 경로 방향)는 간격만큼 늘려 이웃 타일과 붙고, 폭(로컬 y)은 조금 줄여요
+const TILE_RR = new Path2D();                          // 기준 크기(TS_K) 단위로 만든 둥근 직사각형. 타일은 이것을 변환만 바꿔 그려요
+{ const ax = TILE_LEN / TS_K / 2, ay = TILE_WID / TS_K / 2, r = .18; TILE_RR.moveTo(-ax + r, -ay); TILE_RR.arcTo(ax, -ay, ax, ay, r); TILE_RR.arcTo(ax, ay, -ax, ay, r); TILE_RR.arcTo(-ax, ay, -ax, -ay, r); TILE_RR.arcTo(-ax, -ay, ax, -ay, r); TILE_RR.closePath(); }
+function setXf(x, y, ang, sx, sy){ const c = Math.cos(ang), s = Math.sin(ang), k = curDpr; g.setTransform(c * sx * k, s * sx * k, -s * sy * k, c * sy * k, x * k, y * k); }
+function resetXf(){ g.setTransform(curDpr, 0, 0, curDpr, 0, 0); }
+function rr(x, y, w, h, r){
+  g.beginPath(); g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function hexA(col, a){ const n = parseInt(col.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+function planetSprite(col, r){
+  const key = 'p' + col + (Math.round(r * 2) / 2);
+  let c = sprites.get(key); if (c) return c;
+  const css = Math.ceil(r * 6.6), px = Math.round(css * curDpr);
+  c = document.createElement('canvas'); c.width = c.height = px; c.cssSize = px / curDpr;
+  const x = c.getContext('2d'), m = css / 2; x.scale(curDpr, curDpr);
+  const gl = x.createRadialGradient(m, m, r * .55, m, m, r * 3.1);               // 빛번짐 (shadowBlur 는 일부 휴대폰 GPU 에서 글리치를 내서 쓰지 않아요)
+  gl.addColorStop(0, hexA(col, .6)); gl.addColorStop(.3, hexA(col, .25)); gl.addColorStop(1, hexA(col, 0));
+  x.fillStyle = gl; x.beginPath(); x.arc(m, m, r * 3.1, 0, 7); x.fill();
+  x.fillStyle = col; x.beginPath(); x.arc(m, m, r, 0, 7); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(m - r * .28, m - r * .28, r * .38, 0, 7); x.fill();
+  sprites.set(key, c); return c;
+}
+function planet(x, y, col, r){ const c = planetSprite(col, r), s2 = c.cssSize; g.drawImage(c, x - s2 / 2, y - s2 / 2, s2, s2); }
+function circleSprite(col, r){
+  const key = 'c' + col + Math.round(r);
+  let c = sprites.get(key); if (c) return c;
+  const css = Math.ceil(r * 2.8), px = Math.round(css * curDpr);
+  c = document.createElement('canvas'); c.width = c.height = px; c.cssSize = px / curDpr;
+  const x = c.getContext('2d'), m = css / 2; x.scale(curDpr, curDpr);
+  const gl = x.createRadialGradient(m, m, r * .9, m, m, r * 1.4);
+  gl.addColorStop(0, hexA(col, .5)); gl.addColorStop(1, hexA(col, 0));
+  x.fillStyle = gl; x.beginPath(); x.arc(m, m, r * 1.4, 0, 7); x.fill();
+  const gr = x.createRadialGradient(m - r * .3, m - r * .3, r * .1, m, m, r);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(.25, col); gr.addColorStop(1, '#0a0f24');
+  x.fillStyle = gr; x.beginPath(); x.arc(m, m, r, 0, 7); x.fill();
+  x.strokeStyle = '#fff'; x.lineWidth = 3 * fs + 1; x.beginPath(); x.arc(m, m, r - 1, 0, 7); x.stroke();
+  sprites.set(key, c); return c;
+}
+let vox = 0, voy = 0, vs = 1, fxUnit = 1;            // 화면 변환: 화면좌표 = vo + 월드좌표 * vs (배열을 만들지 않으려고 숫자 함수로)
+const SX = x => vox + x * vs, SY = y => voy + y * vs;
+function drawFx(){
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let i = run.fx.length - 1; i >= 0; i--){
+    const f = run.fx[i], u = (fxClock - f.t0) / f.dur;
+    if (u >= 1){ run.fx.splice(i, 1); continue; }
+    if (f.kind === 'ring'){
+      g.globalAlpha = 1 - u; g.strokeStyle = f.col; g.lineWidth = 1 + 3 * (1 - u);
+      g.beginPath(); g.arc(SX(f.x), SY(f.y), fxUnit * (f.r0 + f.r1 * (1 - Math.pow(1 - u, 3))), 0, 7); g.stroke();
+    } else if (f.kind === 'text'){
+      g.globalAlpha = 1 - u * u; g.fillStyle = f.col;
+      g.font = '700 ' + Math.round(clamp(fxUnit * .24, 14, 22)) + 'px ' + UI_FONT;
+      g.fillText(f.text, SX(f.x), SY(f.y) - fxUnit * .75 - u * 28);
+    } else {
+      g.globalAlpha = 1 - u; g.fillStyle = f.col;
+      g.beginPath(); g.arc(SX(f.x + f.vx * u * f.dur), SY(f.y + f.vy * u * f.dur), 2.6 * (1 - u) + .6, 0, 7); g.fill();
+    }
+  }
+  g.globalAlpha = 1;
+}
+function drawHints(t){
+  const beat = level.beat;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (scene === 'ready'){                           // 글자 없이 링만 표시. 곡을 만드는 중이면 링 위를 도는 호
+    const pulse = .5 + .5 * Math.sin(performance.now() / 380), loaded = songLoaded(cfg.map);
+    const orb = level.type === 'orbit', cx = orb ? SX(0) : SX(320), cy = orb ? SY(0) : SY(240), r = fxUnit * (orb ? 1.4 + .08 * pulse : 1.1 + .08 * pulse);
+    if (!loaded){
+      const a = performance.now() / 300;
+      g.strokeStyle = 'rgba(238,242,255,.7)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, fxUnit * (orb ? 1.4 : 1.1), a, a + 1.4); g.stroke();
+      return;
+    }
+    g.strokeStyle = 'rgba(238,242,255,' + (.18 + .22 * pulse) + ')'; g.lineWidth = 2;
+    g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+    if (!orb){
+      g.fillStyle = 'rgba(238,242,255,' + (.35 + .3 * pulse) + ')';
+      g.beginPath(); g.moveTo(cx - r * .22, cy - r * .3); g.lineTo(cx + r * .34, cy); g.lineTo(cx - r * .22, cy + r * .3); g.closePath(); g.fill();
+    }
+    return;
+  }
+  if (t < 3 * beat){                                // 3 -> 2 -> 1
+    const idx = Math.max(0, Math.floor(t / beat)), fr = t < 0 ? 0 : (t / beat) % 1;
+    g.globalAlpha = 1 - fr * .75; g.fillStyle = '#eef2ff';
+    g.font = "400 " + Math.round(clamp(Math.min(W, H) * .16, 56, 110)) + "px 'Do Hyeon',sans-serif";
+    g.fillText(String(3 - idx), W / 2, H * .22 - fr * 8);
+    g.globalAlpha = 1;
+  }
+}
+
+/* ---------- 정확도 바 (얼불춤 방식) ---------- */
+function drawAccBar(dt){
+  const bw = clamp(W * .55, 240, 480), half = bw / 2, cy = H - clamp(H * .07, 34, 52), bh = 10;
+  const X = e => W / 2 + clamp(e, -56, 56) / 50 * half;
+  g.save();
+  rr(W / 2 - half, cy - bh / 2, bw, bh, 5); g.fillStyle = 'rgba(127,180,255,.3)'; g.fill();
+  let zw = 31.25 / 50 * half; g.fillStyle = 'rgba(125,255,176,.45)'; g.fillRect(W / 2 - zw, cy - bh / 2, zw * 2, bh);
+  zw = 15.625 / 50 * half;    g.fillStyle = 'rgba(255,217,90,.7)';   g.fillRect(W / 2 - zw, cy - bh / 2, zw * 2, bh);
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(W / 2 - 1, cy - 12, 2, 24);
+  if (run){
+    for (const m of run.marks){
+      const al = clamp(1 - (fxClock - m.t0) / 5, 0, 1);
+      if (al <= 0) continue;
+      g.globalAlpha = al; g.fillStyle = JCOL[m.kind];
+      g.fillRect(X(m.e) - 1.5, cy - 13, 3, 26);
+    }
+    g.globalAlpha = 1;
+    let cnt = 0, sum = 0;
+    for (let i = Math.max(0, run.marks.length - 10); i < run.marks.length; i++){ sum += clamp(run.marks[i].e, -50, 50); cnt++; }
+    const target = cnt ? sum / cnt : 0;
+    run.barAvg += (target - run.barAvg) * (1 - Math.exp(-dt * 8));
+    const ax = X(run.barAvg);
+    g.fillStyle = 'rgba(255,255,255,.92)';
+    g.beginPath(); g.moveTo(ax, cy - 9); g.lineTo(ax - 6, cy - 20); g.lineTo(ax + 6, cy - 20); g.closePath(); g.fill();
+  }
+  g.restore();
+}
+
+/* ---------- 폭발 + 블랙홀 연출 (궤도 모드 miss) ---------- */
+function orbitPose(t){
+  const L = level, tiles = L.tiles, N = tiles.length - 1, bp = t / L.beat;
+  const cur = Math.min(run.next, N), pv = tiles[cur];
+  let ang;
+  if (cur < N){ const th = L.thetas[cur], raw = (bp - pv.beat) / pv.dur; ang = pv.p + pv.rot * th * Math.max(raw, 0); }
+  else ang = pv.p + pv.rot * 180 * Math.max(0, bp - pv.beat);
+  const rad = ang * Math.PI / 180;
+  return { cur, pv, mx:pv.x + Math.cos(rad), my:pv.y + Math.sin(rad) };
+}
+function makeBoom(t){
+  const pose = orbitPose(t), mc = pose.cur % 2 === 0 ? ICE : FIRE, ps = [];
+  for (let i = 0, np = lowFx ? 70 : 120; i < np; i++){
+    const a = Math.random() * 6.283, sp = .8 + Math.random() * 1.7;     // 폭발 크기: 초기 속도 (초기 설정 1.2+2.6, 작게 줄였던 값 .5+1.1)
+    ps.push({ x:pose.mx, y:pose.my, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, trail:[], col:Math.random() < .25 ? '#ffffff' : mc, sz:1.7 + Math.random() * 2.6 });
+  }
+  run.fx.push({ kind:'ring', x:pose.mx, y:pose.my, t0:fxClock, dur:.5, col:'#ffffff', r0:.2, r1:1.9 });
+  run.fx.push({ kind:'ring', x:pose.mx, y:pose.my, t0:fxClock, dur:.7, col:mc, r0:.2, r1:2.8 });
+  return { x:pose.mx, y:pose.my, px:pose.pv.x, py:pose.pv.y, col:mc, ps, n:ps.length, pulse:0, age:0 };
+}
+const BOOM_SPEED = 1;     // 블랙홀 연출 전체 속도 배율 (1 = 초기 설정)
+function updateBoom(b, dt){
+  dt *= BOOM_SPEED;
+  b.age += dt;
+  const steps = 2, h = dt / steps;
+  for (let s = 0; s < steps; s++){
+    const gain = clamp((b.age - .25) / .35, 0, 1);       // 폭발 직후에는 흩어지다가 서서히 중력이 켜짐
+    for (let i = b.ps.length - 1; i >= 0; i--){
+      const p = b.ps[i], rx = b.px - p.x, ry = b.py - p.y, d = Math.hypot(rx, ry);
+      if (d < .18 || b.age > 4){
+        b.ps.splice(i, 1);
+        if (d < .18) b.pulse = Math.min(1, b.pulse + .1);
+        continue;
+      }
+      const ux = rx / d, uy = ry / d, ar = gain * 20 / Math.max(d, .3), at = gain * 4;
+      p.vx += (ux * ar - uy * at) * h; p.vy += (uy * ar + ux * at) * h;   // 중심으로 끌림 + 한 방향 소용돌이
+      const dr = Math.exp(-(.5 + 2.1 * gain) * h); p.vx *= dr; p.vy *= dr;
+      p.x += p.vx * h; p.y += p.vy * h;
+    }
+  }
+  for (const p of b.ps){ p.trail.push(p.x, p.y); if (p.trail.length > 12) p.trail.splice(0, 2); }
+  b.pulse *= Math.exp(-dt * 5);
+}
+function drawMissMark(b, S){
+  const x = SX(b.x), y = SY(b.y), u = clamp(b.age / .25, 0, 1);
+  const sc = u < 1 ? (1 - Math.pow(1 - u, 3)) + .25 * Math.sin(u * Math.PI) : 1 + .04 * Math.sin(b.age * 6);
+  const r = Math.max(5, S * .27 * .2 * sc);       // 위치만 알려 주는 작은 표시 (기존의 0.2배)
+  g.save();
+  g.globalAlpha = u * .4; g.strokeStyle = '#ff4d5e'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, r + 1, 0, 7); g.stroke();   // 은은한 빛번짐 링
+  g.globalAlpha = u;
+  g.fillStyle = 'rgba(30,0,12,.5)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.strokeStyle = '#ff4d5e'; g.lineWidth = 1.6; g.lineCap = 'round';
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+  const q = r * .5;
+  g.beginPath(); g.moveTo(x - q, y - q); g.lineTo(x + q, y + q); g.moveTo(x + q, y - q); g.lineTo(x - q, y + q); g.stroke();
+  g.restore();
+}
+function drawBoom(b, S, px, py, pc, pr){
+  const live = b.ps.length / b.n;
+  if (live > 0){                                          // 파티클이 남아 있는 동안 도는 강착 원반
+    g.lineWidth = 2; g.strokeStyle = b.col;
+    for (let i = 0; i < 3; i++){
+      const rad = pr * (2.1 + i * .8), a0 = b.age * (5 - i * 1.3) + i * 2.1;
+      g.globalAlpha = .4 * live;
+      g.beginPath(); g.arc(px, py, rad, a0, a0 + 1.3); g.stroke();
+    }
+  }
+  for (const p of b.ps){
+    const sx = SX(p.x), sy = SY(p.y), tr = p.trail;
+    if (tr.length >= 2){
+      const tx = SX(tr[0]), ty = SY(tr[1]);
+      g.globalAlpha = .55; g.strokeStyle = p.col; g.lineWidth = p.sz * .8;
+      g.beginPath(); g.moveTo(tx, ty); g.lineTo(sx, sy); g.stroke();
+    }
+    g.globalAlpha = .95; g.fillStyle = p.col; g.beginPath(); g.arc(sx, sy, p.sz, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  if (b.pulse > .02){                                     // 삼킬 때마다 남은 행성이 부풀며 번쩍
+    g.globalAlpha = .4 * b.pulse; g.strokeStyle = b.col; g.lineWidth = 3;
+    g.beginPath(); g.arc(px, py, pr * (1.8 + b.pulse), 0, 7); g.stroke(); g.globalAlpha = 1;
+  }
+  planet(px, py, pc, pr * (1 + .35 * b.pulse));
+  drawMissMark(b, S);
+}
+
+/* ---------- 궤도 모드 그리기 ---------- */
+let camX = 0, camY = 0, camS = 0;
+const MARK_COLS = [null, '#2fd4c0', '#ff9d3c', '#a77bff', '#ff5fa2'];     // 저속 타일(청록) / 고속 타일(주황) / 방향 전환 타일(보라)
+function drawOrbit(t, dt){
+  const L = level, tiles = L.tiles, N = tiles.length - 1, bp = t / L.beat;
+  const cur = Math.min(run.next, N), pv = tiles[cur];
+  let ang, prog = 0;
+  if (cur < N){
+    const th = L.thetas[cur], raw = (bp - pv.beat) / pv.dur;
+    prog = clamp(raw, 0, 1); ang = pv.p + pv.rot * th * Math.max(raw, 0);
+  } else ang = pv.p + pv.rot * 180 * Math.max(0, bp - pv.beat);
+  const rad = ang * Math.PI / 180, mx = pv.x + Math.cos(rad), my = pv.y + Math.sin(rad);
+  // 카메라: 이벤트(z 확대 / f 화면 맞춤)에 따라 배율과 중심을 부드럽게 옮김
+  const baseS = clamp(Math.min(W, H) / 6, 56, 120), cams = L.cam;
+  while (L.camI < cams.length && bp >= tiles[cams[L.camI].tile].beat) L.camI++;
+  const ce = L.camI > 0 ? cams[L.camI - 1] : null, framed = !!(ce && ce.f);
+  let targetS = baseS, tcx, tcy;
+  if (framed){
+    const bx = ce.box, bw = bx[1] - bx[0] + 1.6, bh = bx[3] - bx[2] + 1.6;
+    targetS = clamp(Math.min(W * .92 / bw, (H - 90) * .94 / bh), 18, 160);
+    tcx = (bx[0] + bx[1]) / 2; tcy = (bx[2] + bx[3]) / 2 + 45 / targetS;
+  } else {
+    if (ce && ce.z) targetS = clamp(baseS * ce.z, 30, 240);
+    const lead = run.boom ? 0 : .35;                  // 폭발 후에는 남은 행성만 따라감
+    tcx = pv.x + (mx - pv.x) * lead; tcy = pv.y + (my - pv.y) * lead;
+  }
+  camS = camS ? camS + (targetS - camS) * (1 - Math.exp(-dt * 3.5)) : targetS;
+  const k = 1 - Math.exp(-dt * (ce ? 3 : 5));
+  camX += (tcx - camX) * k; camY += (tcy - camY) * k;
+  const S = camS;
+  vox = W / 2 - camX * S; voy = H / 2 - camY * S; vs = S; fxUnit = S;
+  drawBackground(t, L.beat, camX * S, camY * S);
+  if (!L.cols){                                      // 타일 색/방향은 맵을 불러올 때 한 번만 계산
+    L.cols = tiles.map((_, i) => 'hsl(' + ((210 + i * 5) % 360) + ',75%,58%)');
+    L.near = tiles.map((_, i) => 'hsl(' + ((210 + i * 5) % 360) + ',85%,78%)');
+    L.heads = tiles.map((_, i) => i < N ? Math.atan2(tiles[i + 1].y - tiles[i].y, tiles[i + 1].x - tiles[i].x) : Math.atan2(tiles[N].y - tiles[N - 1].y, tiles[N].x - tiles[N - 1].x));
+  }
+  const cols = L.cols, near = L.near, heads = L.heads;
+  const win = framed ? ce.f + 4 : 0, floorA = framed ? .35 : .15;   // 마법진을 한 화면에 보여 줄 때는 지나간 타일도 남겨 문양이 완성돼 가는 것이 보이게
+  const ts = S * TS_K, i0 = Math.max(0, cur - Math.max(6, win)), i1 = Math.min(N, cur + Math.max(26, win));
+  const OPAQUE = 1.8;                                // 가까운 타일의 불투명 정도 (클수록 더 많은 칸이 완전 불투명): 바로 다음 4칸은 100%
+  const NEAR = 9;                                    // 곧 다가올 타일(바로 다음 ~9칸, 또는 3박 안쪽)은 가까울수록 밝고 선명하게, 순서가 보이게
+  const wOf = i => {
+    const d = i - cur;
+    if (d < 1) return 0;
+    const wi = d > NEAR ? 0 : Math.pow(1 - (d - 1) / NEAR, 1.4), dt2 = Math.max(0, tiles[i].beat - bp), wt = dt2 > 3 ? 0 : Math.pow(1 - dt2 / 3, 1.4);
+    return wi > wt ? wi : wt;                        // 1(바로 다음) → 0(먼 타일)
+  };
+  const farA = i => Math.max(.12, 1 - (i - cur) / 28);                                                         // 먼 타일 투명도는 기존 그대로
+  const vis = (x, y, m) => x > -m && x < W + m && y > -m && y < H + m;           // 화면 밖 타일은 그리지 않음
+  const arrowIn = i => {                             // 타일 안 방향 표시: 선 없이 V자(갈매기형)만, 다음 타일 쪽을 가리켜요 (곧은 타일도 꺾이는 타일도 같은 모양)
+    const tl = tiles[i]; if (i < 1 || tl.auto || tl.mark || tl.twirl || tl.chord) return;   // 특수 타일은 자기 표식이 있어서 생략
+    const w = wOf(i); if (w <= 0) return;
+    const X = SX(tl.x), Y = SY(tl.y); if (!vis(X, Y, ts * 1.6)) return;
+    const oa = heads[i], ox = Math.cos(oa), oy = Math.sin(oa), h = ts * .27;
+    const ax = X + ox * h * .5, ay = Y + oy * h * .5, wx = ox * h * .95, wy = oy * h * .95, px = -oy * h * .95, py = ox * h * .95;     // V자 끝점(ax, ay)과 두 날개
+    g.globalAlpha = w * .85; g.strokeStyle = '#0b1230'; g.lineWidth = Math.max(2.2, ts * .09); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(ax - wx + px, ay - wy + py); g.lineTo(ax, ay); g.lineTo(ax - wx - px, ay - wy - py); g.stroke();
+    g.lineCap = 'butt'; g.lineJoin = 'miter';
+  };
+  const tile = i => {
+    const tl = tiles[i], past = i <= cur, sz = (tl.auto ? .56 : 1) * ts, X = SX(tl.x), Y = SY(tl.y), sp = tl.mark || (tl.chord ? 4 : tl.twirl ? 3 : 0);   // 자동으로 지나가는 타일은 작게
+    if (!vis(X, Y, ts * 1.6)) return;
+    if (past){
+      const al = Math.max(floorA, 1 - (cur - i) / 6);
+      setXf(X, Y, heads[i], sz, sz);
+      g.globalAlpha = al * .9; g.fillStyle = sp ? MARK_COLS[sp] : cols[i]; g.fill(TILE_RR);
+      g.globalAlpha = al * .45; g.strokeStyle = '#fff'; g.lineWidth = 1.5 / sz; g.stroke(TILE_RR);
+    } else {
+      const w = wOf(i), a0 = farA(i);
+      if (w > .6 && !tl.auto){                       // 바로 다음 타일들은 은은한 후광
+        setXf(X, Y, heads[i], sz + 8, sz + 8); g.globalAlpha = (w - .6) * .6; g.fillStyle = near[i]; g.fill(TILE_RR);
+      }
+      setXf(X, Y, heads[i], sz, sz);
+      const wo = Math.min(1, w * OPAQUE), fa = a0 * .55 + (1 - a0 * .55) * wo;
+      g.globalAlpha = sp ? Math.max(fa, .8) : fa;                                // 속도 타일은 멀리서도 눈에 띄게
+      g.fillStyle = sp ? MARK_COLS[sp] : w > 0 ? near[i] : FUT_FILL; g.fill(TILE_RR);
+      g.globalAlpha = a0 * .6 + (1 - a0 * .6) * wo; g.strokeStyle = w > 0 || sp ? '#fff' : FUT_STROKE; g.lineWidth = (1.5 + 1.5 * w) / sz; g.stroke(TILE_RR);
+    }
+  };
+  // 그리는 순서: 지나간 것(오래된 것부터) → 먼 타일부터 가까운 타일 순. 문양이 겹쳐도 가까운 타일이 항상 위에 보여요.
+  for (let i = i0; i <= cur; i++) tile(i);
+  for (let i = i1; i > cur; i--) tile(i);
+  resetXf();
+  for (let i = Math.min(i1, cur + NEAR + 3); i > cur; i--) arrowIn(i);        // 방향 화살표는 타일을 다 그린 뒤 그 위에
+  for (let i = Math.max(i0, 1); i <= i1; i++){      // 특수 타일 표식: 저속 ▼ / 고속 ▲ / 방향 전환 ⇄
+    const mk = tiles[i].mark || (tiles[i].chord ? 4 : tiles[i].twirl ? 3 : 0);
+    if (!mk) continue;
+    const x = SX(tiles[i].x), y = SY(tiles[i].y), r = ts * .2;
+    g.globalAlpha = i <= cur ? Math.max(floorA, 1 - (cur - i) / 6) : 1;
+    if (mk === 4){                                    // 동타: 점 두 개 (거의 동시에 두 번)
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(x - r * .5, y, r * .42, 0, 6.283); g.moveTo(x + r * .92, y); g.arc(x + r * .5, y, r * .42, 0, 6.283); g.fill();
+    } else if (mk === 3){
+      g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, ts * .06); g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(x - r, y - r * .45); g.lineTo(x + r, y - r * .45); g.moveTo(x + r * .45, y - r * .95); g.lineTo(x + r, y - r * .45); g.lineTo(x + r * .45, y + r * .05);
+      g.moveTo(x + r, y + r * .45); g.lineTo(x - r, y + r * .45); g.moveTo(x - r * .45, y - r * .05); g.lineTo(x - r, y + r * .45); g.lineTo(x - r * .45, y + r * .95);
+      g.stroke(); g.lineCap = 'butt'; g.lineJoin = 'miter';
+    } else {
+      g.fillStyle = '#fff'; g.beginPath();
+      if (mk === 1){ g.moveTo(x - r, y - r * .6); g.lineTo(x + r, y - r * .6); g.lineTo(x, y + r * .9); }
+      else { g.moveTo(x - r, y + r * .6); g.lineTo(x + r, y + r * .6); g.lineTo(x, y - r * .9); }
+      g.closePath(); g.fill();
+    }
+  }
+  g.globalAlpha = 1;
+  const jr = L.nr[cur + 1];                          // 다음에 눌러야 하는 타일 (자동 통과 타일은 건너뜀)
+  if (jr <= N){
+    const tb = tiles[jr].beat, st0 = Math.max(pv.beat, tb - 1.5), pr2 = clamp((bp - st0) / (tb - st0), 0, 1);
+    const tx = SX(tiles[jr].x), ty = SY(tiles[jr].y);
+    g.strokeStyle = 'rgba(255,255,255,' + (.25 + .6 * pr2) + ')'; g.lineWidth = 2 + 2 * pr2;
+    g.beginPath(); g.arc(tx, ty, ts * (.5 + .9 * (1 - pr2)), 0, 7); g.stroke();
+    if (pr2 > .7){ g.save(); g.translate(tx, ty); g.rotate(heads[jr]); rr(-TILE_LEN * S / 2 - 2, -TILE_WID * S / 2 - 2, TILE_LEN * S + 4, TILE_WID * S + 4, ts * .2); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.restore(); }
+  }
+  const px = SX(pv.x), py = SY(pv.y), qx = SX(mx), qy = SY(my);
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1;
+  g.beginPath(); g.arc(px, py, S, 0, 7); g.stroke();
+  const pc = cur % 2 === 0 ? FIRE : ICE, mc = cur % 2 === 0 ? ICE : FIRE, pr = Math.max(S * .2, 6);
+  if (run.boom){
+    updateBoom(run.boom, dt);
+    drawBoom(run.boom, S, px, py, pc, pr);
+  } else {
+    g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(px, py); g.lineTo(qx, qy); g.stroke();
+    g.fillStyle = mc;
+    for (let j = 1, nt = lowFx ? 5 : 10; j <= nt; j++){
+      const a2 = ang - pv.rot * j * 6;
+      if (cur < N && (pv.rot > 0 ? a2 < pv.p - .001 : a2 > pv.p + .001)) break;
+      const r2 = a2 * Math.PI / 180;
+      g.globalAlpha = .45 * (1 - j / 11);
+      g.beginPath(); g.arc(px + Math.cos(r2) * S, py + Math.sin(r2) * S, pr * (1 - j / 16), 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+    planet(px, py, pc, pr); planet(qx, qy, mc, pr);
+  }
+  drawFx(); drawHints(t);
+}
+
+/* ---------- 서클 모드 그리기 ---------- */
+let fs = 1, ox = 0, oy = 0;
+const CR = 36, CCOL = ['#ff4d6d', '#ffd23f', '#4dd2ff', '#9b6bff'];
+function drawCircles(t, dt){
+  const L = level, notes = L.notes, AR = L.ar;
+  fs = Math.min(W / 690, (H - 130) / 520); ox = (W - 640 * fs) / 2; oy = (H - 480 * fs) / 2 + 20;
+  vox = ox; voy = oy; vs = fs; fxUnit = CR * fs;
+  drawBackground(t, L.beat, 0, 0);
+  g.strokeStyle = 'rgba(150,180,255,.12)'; g.lineWidth = 1; rr(ox, oy, 640 * fs, 480 * fs, 16); g.stroke();
+  let last = run.next - 1;                           // 지금 보여야 하는 노트: run.next 부터 등장 시각이 된 것까지
+  while (last + 1 < notes.length && notes[last + 1].t - AR < t) last++;
+  g.lineWidth = 3;
+  for (let j = run.next; j < last; j++){
+    const a = notes[j], b = notes[j + 1], pa = clamp((t - (b.t - AR)) / AR * 3, 0, 1) * .25;
+    g.strokeStyle = 'rgba(255,255,255,' + pa + ')';
+    g.beginPath(); g.moveTo(SX(a.x), SY(a.y)); g.lineTo(SX(b.x), SY(b.y)); g.stroke();
+  }
+  const r = CR * fs;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 ' + Math.round(r * .95) + "px 'Do Hyeon',sans-serif"; g.fillStyle = '#fff';
+  for (let j = last; j >= run.next; j--){
+    const n = notes[j], prog = clamp((t - (n.t - AR)) / AR, 0, 1.2), x = SX(n.x), y = SY(n.y), col = CCOL[n.col];
+    g.globalAlpha = Math.min(1, prog * 3.5);
+    const c = circleSprite(col, r), s2 = c.cssSize;
+    g.drawImage(c, x - s2 / 2, y - s2 / 2, s2, s2);
+    g.fillText(String(n.num), x, y + r * .04);
+    if (prog < 1){
+      g.strokeStyle = col; g.lineWidth = 3 * fs + 1;
+      g.beginPath(); g.arc(x, y, r * (1 + 2.6 * (1 - prog)), 0, 7); g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+  drawFx(); drawHints(t);
+}
+
+/* ---------- 메뉴 배경 ---------- */
+function renderMenu(dt){
+  menuT += dt;
+  if (world.open){ renderWorld(dt); return; }
+  drawBackground(menuT, .5, menuT * 40, 0);
+  const S = Math.min(W, H) * .16, cx = W / 2, cy = H / 2, a = menuT * Math.PI * 1.2;
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, S, 0, 7); g.stroke();
+  for (let j = 1; j <= 12; j++){
+    g.globalAlpha = .4 * (1 - j / 13); g.fillStyle = ICE;
+    g.beginPath(); g.arc(cx + Math.cos(a - j * .07) * S, cy + Math.sin(a - j * .07) * S, S * .12 * (1 - j / 16), 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  planet(cx, cy, FIRE, S * .12); planet(cx + Math.cos(a) * S, cy + Math.sin(a) * S, ICE, S * .12);
+}
+function renderGame(dt, drawIt = true){
+  const failed = run.failT !== undefined;
+  if (!song && !failed && scene !== 'ready') return;
+  if (scene === 'play' || failed) fxClock += dt;
+  const t = scene === 'ready' ? -level.beat * 2 : failed && cfg.mode === 'circle' ? run.failT : songT();
+  if (scene === 'play') updateLogic(t);
+  if (!drawIt) return;
+  if (cfg.mode === 'orbit') drawOrbit(t, dt); else drawCircles(t, dt);
+  drawAccBar(dt);
+}
+// 성능 진단 (선택 화면의 체크박스): FPS / 프레임 시간 / 해상도 / 화면 주사율 추정을 화면 구석에 보여 줘요
+const dbg = { on:false, el:$('#dbg'), dts:[], raf:[], lastRaf:0, t0:0 };
+function dbgUpdate(now){
+  if (!dbg.t0) dbg.t0 = now;
+  if (now - dbg.t0 < 500) return;
+  const a = dbg.dts.slice().sort((x, y) => x - y), r = dbg.raf.slice().sort((x, y) => x - y);
+  const fps = a.length / ((now - dbg.t0) / 1000), p95 = a.length ? a[Math.min(a.length - 1, Math.floor(a.length * .95))] : 0, mx = a.length ? a[a.length - 1] : 0, hz = r.length ? 1000 / r[Math.floor(r.length / 2)] : 0;
+  dbg.el.textContent = VERSION + '   ' + Math.round(fps) + ' fps   프레임 p95 ' + p95.toFixed(1) + 'ms  최대 ' + mx.toFixed(0) + 'ms\n캔버스 ' + canvas.width + 'x' + canvas.height + '  배율 ' + curDpr.toFixed(2) + ' (기기 ' + (window.devicePixelRatio || 1).toFixed(2) + ')\n화면 주사율 약 ' + Math.round(hz) + 'Hz  ' + (IS_MOBILE ? '모바일' : 'PC') + (lowFx ? '  경량효과' : '');
+  dbg.dts.length = 0; dbg.raf.length = 0; dbg.t0 = now;
+}
+let last = performance.now(), lastDraw = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  if (dbg.on){ if (dbg.lastRaf) dbg.raf.push(now - dbg.lastRaf); dbg.lastRaf = now; }
+  if (lastDraw && now - lastDraw < 10){            // 주사율이 높은 화면(120Hz 등)에서도 그리기는 최대 약 60fps: 그리기 부담을 절반으로. 판정/게임 진행은 매 프레임 그대로
+    if (scene === 'play' && run && level) renderGame(0, false);
+    return;
+  }
+  const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; lastDraw = now;
+  if (dbg.on){ dbg.dts.push(raw * 1000); dbgUpdate(now); }
+  if (scene === 'play' || scene === 'menu') perfWatch(raw);
+  if (scene === 'pause'){ if (pauseDrawn) return; pauseDrawn = true; } else pauseDrawn = false;      // 일시정지 중에는 한 번만 그리고 멈춰요
+  if (scene === 'menu') renderMenu(dt);
+  else if (run && level) renderGame(dt);
+}
+requestAnimationFrame(frame);
+
+/* ---------- 내 음악 파일로 맵 만들기 (분석은 모두 이 기기 안에서만 해요) ---------- */
+const AN = { SR:22050, N:1024, HOP:256, BIAS:.0045 };   // BIAS: 분석 창 때문에 onset 이 조금 일찍 잡히는 것을 보정(합성 음악으로 측정)
+function fftInPlace(re, im){
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++){
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j){ let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1){
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for (let i = 0; i < n; i += len){
+      let cr = 1, ci = 0;
+      for (let j = 0; j < h; j++){
+        const a = i + j, b = a + h, vr = re[b] * cr - im[b] * ci, vi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - vr; im[b] = im[a] - vi; re[a] += vr; im[a] += vi;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+}
+function toMono22k(ab){
+  const ratio = ab.sampleRate / AN.SR, c0 = ab.getChannelData(0), c1 = ab.numberOfChannels > 1 ? ab.getChannelData(1) : c0;
+  const n = Math.floor(ab.length / ratio), w = Math.max(1, Math.floor(ratio)), x = new Float32Array(n);
+  for (let i = 0; i < n; i++){
+    const j = Math.floor(i * ratio); let sum = 0, cnt = 0;
+    for (let k = 0; k < w && j + k < ab.length; k++){ sum += c0[j + k] + c1[j + k]; cnt++; }
+    x[i] = cnt ? sum / (2 * cnt) : 0;
+  }
+  return x;
+}
+const nextTick = () => new Promise(r => setTimeout(r, 0));
+// 음악 -> 소리 세기가 갑자기 커지는 순간(onset) 곡선, BPM, 첫 박 위치
+async function analyzeAudio(ab, hintBpm, onProgress){
+  const { SR, N, HOP } = AN, x = toMono22k(ab), F = Math.floor((x.length - N) / HOP) + 1, fps = SR / HOP;
+  if (F < 400) throw new Error('음악이 너무 짧아요 (5초 이상)');
+  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / (N - 1));
+  const re = new Float32Array(N), im = new Float32Array(N), K = 280, prev = new Float32Array(K), env = new Float32Array(F);
+  let tSlice = performance.now();
+  for (let f = 0; f < F; f++){
+    const o = f * HOP;
+    for (let i = 0; i < N; i++){ re[i] = x[o + i] * win[i]; im[i] = 0; }
+    fftInPlace(re, im);
+    let flux = 0;
+    for (let k = 1; k < K; k++){ const m = Math.log1p(400 * Math.hypot(re[k], im[k]) / N), d = m - prev[k]; if (d > 0) flux += d; prev[k] = m; }
+    env[f] = flux;
+    if (performance.now() - tSlice > 12){ if (onProgress) onProgress(f / F * .8); await nextTick(); tSlice = performance.now(); }
+  }
+  // 주변 평균을 빼고(0.5초) 상위 95% 값이 1 이 되도록 맞춤
+  const e = new Float32Array(F), hw = Math.round(fps * .5);
+  let run = 0; for (let f = 0; f < Math.min(F, hw); f++) run += env[f];
+  for (let f = 0; f < F; f++){
+    const lo = f - hw - 1, hi = f + hw;
+    if (hi < F) run += env[hi];
+    if (lo >= 0) run -= env[lo];
+    const cnt = Math.min(F - 1, f + hw) - Math.max(0, f - hw) + 1;
+    e[f] = Math.max(0, env[f] - run / cnt);
+  }
+  const sorted = Float32Array.from(e).sort(), p95 = sorted[Math.floor(F * .95)] || 1;
+  for (let f = 0; f < F; f++) e[f] /= p95;
+  await nextTick();
+  // BPM: 알려 주면 그대로, 아니면 자기상관으로 추정
+  let bpm = hintBpm >= 60 && hintBpm <= 1000 ? hintBpm : 0;
+  if (!bpm){
+    // 자기상관 + 배수 박자까지 더한 점수로 추정 (절반/2/3 템포로 잘못 잡는 것을 줄임)
+    const L0 = Math.round(fps * 60 / 200), L1 = Math.round(fps * 60 / 75), M = Math.min(F, Math.round(fps * 90)), Lm = Math.min(L1 * 4, M - 2), ac = new Float32Array(Lm + 1);
+    for (let L = L0; L <= Lm; L++){ let a = 0; for (let n = 0; n + L < M; n++) a += e[n] * e[n + L]; ac[L] = a / (M - L); }
+    let best = -1, bl = L0;
+    for (let L = L0; L <= L1; L++){
+      const sc = ac[L] + (2 * L <= Lm ? .5 * ac[2 * L] : 0) + (4 * L <= Lm ? .25 * ac[4 * L] : 0);
+      if (sc > best * 1.01){ best = sc; bl = L; }
+    }
+    bpm = 60 * fps / bl;
+    while (bpm < 95) bpm *= 2;                            // 절반 박자로 잡히기 쉬워서 95~190 안으로 맞춤 (다르면 BPM 을 직접 입력)
+    while (bpm >= 190) bpm /= 2;
+  }
+  if (onProgress) onProgress(.9);
+  // 첫 박 위치(위상)와 BPM 미세 보정: BPM 격자를 밀어 가며 onset 이 가장 많이 겹치는 곳을 찾음 (격자가 곡과 조금만 어긋나도 뒤로 갈수록 밀려서 정밀하게)
+  const sm = new Float32Array(F); for (let f = 1; f < F - 1; f++) sm[f] = (e[f - 1] + 2 * e[f] + e[f + 1]) / 4;
+  const gridScore = (b, step) => {
+    const P = fps * 60 / b; let best = -1, bph = 0;
+    for (let ph = 0; ph < P; ph += step){
+      let sc = 0, n = 0;
+      for (let q = ph; q < F - 1; q += P){ const i = Math.floor(q), fr = q - i; sc += sm[i] * (1 - fr) + sm[i + 1] * fr; n++; }
+      sc /= n; if (sc > best){ best = sc; bph = ph; }
+    }
+    return { score: best, ph: bph };
+  };
+  const range = hintBpm >= 60 && hintBpm <= 1000 ? .004 : .03;
+  let bestB = bpm, bestR = gridScore(bpm, .5);
+  for (let st = 0; st < 2; st++){
+    const c = bestB, w = c * range / (st ? 30 : 1), stp = c * range / (st ? 300 : 30);
+    for (let b = c - w; b <= c + w + 1e-9; b += stp){ const r = gridScore(b, st ? .25 : .5); if (r.score > bestR.score){ bestR = r; bestB = b; } }
+    await nextTick();
+  }
+  bpm = bestB; const bestPh = bestR.ph;
+  const t0 = (bestPh * HOP + N / 2) / SR + AN.BIAS;
+  if (onProgress) onProgress(1);
+  return { bpm, t0, e, fps, F, dur: ab.duration };
+}
+// onset 곡선을 1/4박 격자에 맞춰 눌러야 하는 타일 위치를 고르고, 길 모양(방향)을 만들어요
+function buildCustomChart(an, density, seedText){
+  const { SR, N, HOP } = AN, beatS = 60 / an.bpm, grid = beatS / 4, K = Math.floor((an.dur - an.t0 - 1.2) / grid);
+  if (K < 64) throw new Error('음악이 너무 짧아요');
+  const st = new Float32Array(K + 1);
+  for (let k = 0; k <= K; k++){                           // 격자 칸 중심 ±0.4칸 안의 가장 센 onset
+    const tc = an.t0 + k * grid, f0 = Math.max(0, Math.floor(((tc - .4 * grid) * SR - N / 2) / HOP)), f1 = Math.min(an.F - 1, Math.ceil(((tc + .4 * grid) * SR - N / 2) / HOP));
+    let m = 0; for (let f = f0; f <= f1; f++) if (an.e[f] > m) m = an.e[f];
+    st[k] = m;
+  }
+  const maxRate = [3.2, 4.6, 6.2][density] || 4.6, minGap = 1 / maxRate, thr = [.25, .4, .65];
+  let sel = [16];
+  for (let k = 17; k <= K; k++){
+    const cls = k % 4 === 0 ? 0 : k % 2 === 0 ? 1 : 2;
+    if (st[k] >= thr[cls]) sel.push(k);
+  }
+  const pruned = [sel[0]];                                // 너무 빽빽하면 약한 쪽을 뺌
+  for (let i = 1; i < sel.length; i++){
+    const k = sel[i], last = pruned[pruned.length - 1];
+    if ((k - last) * grid < minGap){ if (last !== 16 && st[k] > st[last] + .05) pruned[pruned.length - 1] = k; }
+    else pruned.push(k);
+  }
+  // 비어 있는 구간(2박 넘게 소리가 없음)은 박마다 타일을 채워요. BPM 이 아주 높으면 박 간격이 너무 짧아서 사람이 칠 수 없으니, 채우는 간격도 최소 간격(minGap)보다 좁아지지 않게 해요.
+  const fs = Math.max(4, Math.ceil(minGap / grid / 4) * 4), near = Math.max(2, Math.floor(minGap / grid));   // BPM 190 이하에서는 예전과 같은 값 (4, 2)
+  sel = [pruned[0]];
+  for (let i = 1; i < pruned.length; i++){
+    let a = sel[sel.length - 1];
+    while (pruned[i] - a > 2 * fs){ a = (Math.floor(a / 4) + fs / 4) * 4; if (pruned[i] - a < near) break; sel.push(a); }
+    sel.push(pruned[i]);
+  }
+  for (let a = sel[sel.length - 1]; K - a > 2 * fs; ){ a = (Math.floor(a / 4) + fs / 2) * 4; if (a > K) break; sel.push(a); }
+  const durQ = []; for (let i = 0; i + 1 < sel.length; i++) durQ.push(sel[i + 1] - sel[i]);
+  // 길 모양: 박자가 빠르면 곧게, 느리면 크게 꺾음. 타일이 겹치지 않게 하고, 너무 멀어지면 중심 쪽으로
+  let seed = 7; for (const c of seedText + an.bpm) seed = (seed * 31 + c.charCodeAt(0)) | 0;
+  const rnd = mulberry32(seed), V = DIR_VEC, nT = sel.length, digits = [2], px = [0, 1], py = [0, 0];
+  let h = 2;
+  for (let i = 1; i < nT; i++){
+    const q = durQ[i - 1], W = q <= 2 ? [5, 3, 3, 1, 1, .3, .3] : q <= 4 ? [3, 3, 3, 2, 2, .6, .6] : [2, 2, 2, 3, 3, 1, 1];   // 회전 0, ±1, ±2, ±3
+    const turns = [0, 1, -1, 2, -2, 3, -3], cx = px[i], cy = py[i];
+    let cand = [], tot = 0;
+    for (let t = 0; t < 7; t++){
+      const d = ((h + turns[t]) % 8 + 8) % 8, nx = cx + V[d][0], ny = cy + V[d][1];
+      let ok = true; for (let j = 0; j < i; j++) if (Math.hypot(px[j] - nx, py[j] - ny) < .72){ ok = false; break; }
+      if (!ok) continue;
+      const dist = Math.hypot(nx, ny); let w = W[t];
+      if (dist > 6) w *= 1 + .6 * Math.max(-.8, -(V[d][0] * nx + V[d][1] * ny) / dist);   // 멀어지면 중심 쪽 방향을 더 선호
+      cand.push([d, w]); tot += w;
+    }
+    let d;
+    if (cand.length){ let r = rnd() * tot; d = cand[cand.length - 1][0]; for (const c of cand){ r -= c[1]; if (r <= 0){ d = c[0]; break; } } }
+    else d = (h + (rnd() < .5 ? 1 : -1) + 8) % 8;         // 갈 곳이 없으면 겹침을 허용
+    digits.push(d); h = d; px.push(cx + V[d][0]); py.push(cy + V[d][1]);
+  }
+  digits.pop();                                           // 타일 nT 개 + 타일0 = 방향 nT 개 (마지막 방향은 필요 없음)
+  return { digits:digits.join(''), durQ, count:nT, first:sel[0], last:sel[nT - 1] };
+}
+let customN = 0;
+function registerCustomMap(cm){                           // 내 음악 맵은 목록 맨 아래 한 칸을 계속 덮어써요
+  let idx = MAPS.findIndex(m => m.custom);
+  const entry = { id:'u' + (++customN), name:cm.name, bpm:cm.bpm, seed:1, tag:'내 음악 베타', song:null, custom:cm };
+  if (idx < 0){ MAPS.push(entry); idx = MAPS.length - 1; } else MAPS[idx] = entry;
+  delete compCache[idx];
+  if (songSegs && songSegs.mi === idx) songSegs = null;
+  cfg.map = idx; buildMapList(); refreshBest();
+  renderSong(idx).catch(() => {});
+}
+
+/* ---------- 입력 ---------- */
+window.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if (scene === 'menu' && !$('#select').classList.contains('hidden') && e.key === 'Escape'){
+    e.preventDefault(); closeSelect(); return;
+  }
+  if (scene === 'menu' && world.open && $('#select').classList.contains('hidden')){     // 월드 화면: 키로 행성을 움직여요
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta|CapsLock|Tab|F\d+)$/.test(e.key)) return;
+    e.preventDefault(); worldInput(e); return;
+  }
+  if (scene === 'result' && run && performance.now() >= (run.keyAt || Infinity)){
+    // 궤도 모드 게임오버: 아무 키 = 시작 대기 화면, Esc = 메뉴
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta|CapsLock|Tab|F\d+)$/.test(e.key)) return;
+    e.preventDefault();
+    if (e.key === 'Escape') toSelect();
+    else startGame();                      // 시작 대기 화면으로 이동 (카운트다운은 다음 입력 후)
+    return;
+  }
+  if (e.code === 'KeyP'){                              // P: 일시정지 화면만 켜고 끄기 (다른 동작은 없어요)
+    if (scene === 'play') pauseGame(); else if (scene === 'pause') resumeGame();
+    return;
+  }
+  if (e.key === 'Escape'){                             // Esc: 지금 하던 게임(불과 얼음 / 서클)의 메뉴로. 그 메뉴에서 Esc 를 누르면 게임 선택 메뉴로
+    if (scene === 'play' || scene === 'pause' || scene === 'ready' || scene === 'result'){ e.preventDefault(); toSelect(); }
+    return;
+  }
+  if (scene === 'ready'){ e.preventDefault(); beginPlay(); return; }
+  if (scene !== 'play') return;
+  if (cfg.mode === 'orbit'){ e.preventDefault(); orbitPress(evPerf(e)); }
+  else if (e.code === 'KeyZ' || e.code === 'KeyX'){ e.preventDefault(); circleClick(mouse.x, mouse.y, evPerf(e)); }
+});
+function setMouse(e){ mouse.x = e.clientX - rectL; mouse.y = e.clientY - rectT; }
+window.addEventListener('pointermove', e => { if (scene === 'play') setMouse(e); }, { passive:true });
+// 화면 어디를 눌러도 입력으로 받아요 (캡처 단계에서 가장 먼저 처리 + 눌린 순간의 타임스탬프로 판정)
+window.addEventListener('pointerdown', e => {
+  if (scene === 'menu' && world.open && $('#select').classList.contains('hidden')){     // 월드 화면: 화면을 누르면 행성이 건너가고, 문 타일을 누르면 그 레벨로 가요
+    if (e.target && e.target.closest && e.target.closest('#wCard, #wBack, button, input, a')) return;
+    e.preventDefault(); initAudio(); if (AC) AC.resume(); worldTap(e.clientX - rectL, e.clientY - rectT); return;
+  }
+  if (scene !== 'ready' && scene !== 'play') return;
+  if (e.target && e.target.closest && e.target.closest('#btnPause')) return;
+  e.preventDefault(); setMouse(e);
+  if (scene === 'ready'){ beginPlay(); return; }
+  if (cfg.mode === 'orbit') orbitPress(evPerf(e)); else circleClick(mouse.x, mouse.y, evPerf(e));
+}, { capture:true, passive:false });
+window.addEventListener('contextmenu', e => { if (scene === 'play' || scene === 'ready') e.preventDefault(); });
+window.addEventListener('blur', () => { if (scene === 'play') pauseGame(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && scene === 'play') pauseGame(); });
+
+/* ---------- 메뉴 UI ---------- */
+function openSelect(mode){
+  cfg.mode = mode; updateDiffLabels();
+  $('#helpOrbit').classList.toggle('hidden', mode !== 'orbit');
+  $('#helpCircle').classList.toggle('hidden', mode !== 'circle');
+  const t = $('#selTitle');
+  t.textContent = mode === 'orbit' ? '불과 얼음' : '서클';
+  t.style.color = mode === 'orbit' ? 'var(--fire)' : 'var(--ice)';
+  refreshBest();
+  initAudio(); renderSong(cfg.map).catch(() => {});   // 선택 화면에 있는 동안 곡을 미리 만들어 둠
+  $('#menu').classList.add('hidden');
+  if (mode === 'orbit') openWorld();                    // 불과 얼음: 얼불춤처럼 월드(길) 위에서 레벨을 골라요
+  else { world.open = false; $('#world').classList.add('hidden'); $('#select').classList.remove('hidden'); }
+}
+function closeSelect(){
+  $('#select').classList.add('hidden');
+  if (world.open){ worldSyncToMap(); return; }          // 월드의 설정/맵 목록 패널을 닫으면 월드로 돌아가요
+  $('#menu').classList.remove('hidden');
+}
+document.querySelectorAll('#modeCards .card').forEach(b => b.addEventListener('click', () => openSelect(b.dataset.mode)));
+$('#btnBack').addEventListener('click', closeSelect);
+document.querySelectorAll('#diffSeg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#diffSeg button').forEach(x => x.classList.toggle('active', x === b));
+  cfg.diff = +b.dataset.d; refreshBest(); saveSettings();
+}));
+function updateDiffLabels(){
+  document.querySelectorAll('#diffSeg button').forEach(b => {
+    const d = DIFFS[+b.dataset.d];
+    b.querySelector('small').textContent = cfg.mode === 'orbit' ? '판정 ±' + d.deg + '°' : '판정 ×' + d.win;
+  });
+}
+const mapBox = $('#mapList');
+function buildMapList(){
+  mapBox.textContent = '';
+  MAPS.forEach((m, i) => {
+    const b = document.createElement('button');
+    b.textContent = m.name;
+    const sm = document.createElement('small'); sm.textContent = 'BPM ' + (Math.round(m.bpm * 10) / 10) + (m.song ? ', ' + m.song.genre : '') + (m.tag ? ', ' + m.tag : ''); b.appendChild(sm);
+    if (i === cfg.map) b.classList.add('active');
+    b.addEventListener('click', () => {
+      mapBox.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+      cfg.map = i; refreshBest(); saveSettings();
+      initAudio(); renderSong(i).catch(() => {});
+    });
+    mapBox.appendChild(b);
+  });
+}
+buildMapList();
+
+/* ---------- 불과 얼음 월드: 얼불춤의 월드 선택처럼, 행성이 계속 돌고 다음 타일 쪽에 왔을 때 키(또는 화면)를 누르면 건너가요. 레벨은 길 위의 '문' 타일이에요 ---------- */
+const world = { open:false, built:-1, tiles:[], doors:[], piv:0, ang:0, fireP:true, cx:0, cy:0, slide:null, walk:null, shake:0, miss:0, rings:[], door:-1, lock:0, visited:false };
+const W_OMEGA = Math.PI / .6, W_WIN = 55 * Math.PI / 180, W_ROW = 12;       // 한 박 0.6초에 반 바퀴, 판정 범위 ±55도(넉넉하게)
+const wrapPi = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+function buildWorld(){
+  const items = MAPS.map((m, i) => ({ map:i })); items.push({ make:true });       // 마지막 문: 내 음악 맵 만들기
+  const tiles = [], doors = [], rows = Math.ceil(items.length / 2);
+  for (let r = 0; r < rows; r++){                          // 한 줄 12칸, 문은 3번째/9번째 칸. 줄 끝에서 두 칸 내려가 반대쪽으로 굽이쳐요
+    const fwd = r % 2 === 0, y = r * 3;
+    for (let k = 0; k < W_ROW; k++){
+      const idx = tiles.length, t = { x:fwd ? k : W_ROW - 1 - k, y, door:-1 }, it = k === 3 ? items[r * 2] : k === 9 ? items[r * 2 + 1] : null;
+      if (it){ t.door = doors.length; doors.push(Object.assign({ tile:idx }, it)); }
+      tiles.push(t);
+    }
+    if (r < rows - 1){ const xe = fwd ? W_ROW - 1 : 0; tiles.push({ x:xe, y:y + 1, door:-1 }, { x:xe, y:y + 2, door:-1 }); }
+  }
+  world.tiles = tiles; world.doors = doors; world.built = MAPS.length;
+}
+const winfo = new Map();
+function worldInfo(i){                                      // 맵 정보 카드용: 타일 수와 특수 타일 개수
+  const m = MAPS[i]; if (winfo.has(m)) return winfo.get(m);
+  const o = { tiles:0, slow:0, fast:0, twirl:0, chord:0 };
+  try {
+    if (m.custom) o.tiles = m.custom.digits.length;
+    else { const ch = loadChart(CHARTS[m.id], EVENTS[m.id], DURS[m.id]); o.tiles = ch.tiles.length - 1; ch.tiles.forEach(t => { if (t.mark === 1) o.slow++; if (t.mark === 2) o.fast++; if (t.twirl) o.twirl++; if (t.chord === 1) o.chord++; }); }
+  } catch (e) {}
+  winfo.set(m, o); return o;
+}
+function mixCol(a, b, t){ const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), f = sh => Math.round(((pa >> sh) & 255) * (1 - t) + ((pb >> sh) & 255) * t); return 'rgb(' + f(16) + ',' + f(8) + ',' + f(0) + ')'; }
+function doorCol(d){ return d.make ? '#ffd95a' : mixCol(ICE, FIRE, clamp((MAPS[d.map].bpm - 90) / 110, 0, 1)); }   // 느린 곡은 얼음색, 빠른 곡은 불꽃색
+function updateWDiff(){ document.querySelectorAll('#wDiff button').forEach(b => { const d = DIFFS[+b.dataset.d]; b.classList.toggle('active', +b.dataset.d === cfg.diff); b.querySelector('small').textContent = '±' + d.deg + '°'; }); }
+function worldLanded(){                                     // 행성이 타일에 도착: 문이면 레벨 정보 카드를 보여줘요
+  const t = world.tiles[world.piv], card = $('#wCard'); world.door = t.door;
+  if (t.door < 0){ card.classList.add('hidden'); return; }               // 길 위에서는 카드를 숨겨요
+  const d = world.doors[t.door], chips = []; let title, meta, stat = '';
+  if (d.make){ title = '내 음악 맵 만들기'; meta = '내 음악 파일의 박자를 분석해서 맵을 만들어요'; chips.push('베타'); $('#wGo').textContent = '열기'; }
+  else {
+    cfg.map = d.map; saveSettings(); refreshBest();
+    const m = MAPS[d.map], inf = worldInfo(d.map);
+    title = m.name; meta = 'BPM ' + (Math.round(m.bpm * 10) / 10) + ' · ' + (m.song ? m.song.genre : '내 음악');
+    if (m.tag) chips.push(m.tag);
+    if (inf.slow) chips.push('▼ 저속 ' + inf.slow); if (inf.fast) chips.push('▲ 고속 ' + inf.fast); if (inf.twirl) chips.push('⇄ 방향 전환 ' + inf.twirl); if (inf.chord) chips.push('●● 동타 ' + inf.chord);
+    const best = getBest(); stat = '타일 ' + inf.tiles + '개 · ' + (best ? '최고 ' + best.toLocaleString() : '아직 기록이 없어요');
+    initAudio(); renderSong(d.map).catch(() => {});
+    $('#wGo').textContent = '▶ 시작';
+  }
+  $('#wTitle').textContent = title; $('#wMeta').textContent = meta; $('#wStat').textContent = stat;
+  const bx = $('#wBadges'); bx.textContent = ''; chips.forEach(c => { const sp = document.createElement('span'); sp.textContent = c; bx.appendChild(sp); });
+  $('#wDiff').classList.toggle('hidden', !!d.make); updateWDiff(); card.classList.remove('hidden');
+}
+function worldPlaceAtTile(idx){
+  const T = world.tiles, A = T[idx], B = T[idx + 1], P = T[idx - 1];
+  world.piv = idx; world.slide = null; world.walk = null; world.fireP = true; world.rings.length = 0; world.lock = 0;
+  world.ang = P ? Math.atan2(P.y - A.y, P.x - A.x) : B ? Math.atan2(B.y - A.y, B.x - A.x) + Math.PI : 0;
+  world.cx = A.x; world.cy = A.y; worldLanded();
+}
+function worldPlaceAtMap(mi){ const di = world.doors.findIndex(d => d.map === mi); worldPlaceAtTile(di >= 0 ? world.doors[di].tile : 0); }
+function worldSyncToMap(){ if (world.built !== MAPS.length) buildWorld(); worldPlaceAtMap(cfg.map); }
+function openWorld(){
+  if (world.built !== MAPS.length) buildWorld();
+  world.open = true; scene = 'menu';
+  $('#select').classList.add('hidden'); $('#world').classList.remove('hidden');
+  $('#wHint').textContent = (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches) ? '행성이 가려는 타일(앞/뒤) 쪽에 올 때 화면을 눌러 이동해요. 문 타일을 누르면 그 레벨로 가요' : '행성이 가려는 타일(앞/뒤) 쪽에 올 때 아무 키나 눌러 이동해요 · ← → 레벨 이동 · Enter 시작 · Esc 나가기';
+  if (!world.visited){ world.visited = true; worldPlaceAtTile(0); }       // 처음 열면 START 타일에서 시작
+  else worldPlaceAtMap(cfg.map);                                            // 그 뒤로는 마지막으로 고른(방금 하던) 레벨의 문 위에서 시작
+}
+function closeWorld(){ world.open = false; $('#world').classList.add('hidden'); $('#menu').classList.remove('hidden'); }
+function worldSfx(ok){
+  if (!AC || AC.state !== 'running') return;
+  const t = AC.currentTime;
+  if (ok) tone('sine', 520 + (world.piv % 6) * 70, t, .09, .1, master, { a:.002 }); else tone('triangle', 150, t, .08, .08, master, { a:.002, lp:500 });
+}
+function worldTarget(){                                     // 행성이 앞/뒤 이웃 타일 중 ±55도 안에 있는 쪽(더 가까운 쪽). 없으면 -1
+  const w = world, A = w.tiles[w.piv]; let best = -1, bd = 1e9;
+  for (const idx of [w.piv + 1, w.piv - 1]){
+    const B = w.tiles[idx]; if (!B) continue;
+    const d = Math.abs(wrapPi(w.ang - Math.atan2(B.y - A.y, B.x - A.x))); if (d < bd){ bd = d; best = idx; }
+  }
+  return bd <= W_WIN ? best : -1;
+}
+function worldHopTo(idx, quiet){                            // 행성이 idx 타일에 내려앉고, 원래 피벗이 새 피벗 둘레를 돌기 시작해요 (앞/뒤 어느 쪽이든 같은 방식)
+  const w = world, A = w.tiles[w.piv], B = w.tiles[idx]; if (!B) return false;
+  const an = Math.atan2(B.y - A.y, B.x - A.x);
+  w.slide = { fx:A.x + Math.cos(w.ang), fy:A.y + Math.sin(w.ang), t:0 };
+  w.piv = idx; w.ang = an + Math.PI; w.fireP = !w.fireP; w.rings.push({ x:B.x, y:B.y, t:0 }); w.lock = .12; worldSfx(true);   // 내려앉은 직후 .12초는 입력을 무시: 두 번 빠르게 눌러도 방금 온 타일로 되돌아가지 않게
+  if (!quiet) worldLanded(); else $('#wCard').classList.add('hidden');
+  return true;
+}
+function worldHop(){                                        // 아무 키/탭: 행성이 앞쪽 타일에 가까우면 앞으로, 뒤쪽 타일에 가까우면 뒤로. 둘 다 아니면 살짝 흔들려요
+  if (world.lock > 0) return false;
+  const ti = worldTarget();
+  if (ti < 0){ world.shake = 1; world.miss++; worldSfx(false); return false; }
+  return worldHopTo(ti, false);
+}
+function worldGoDoor(di){
+  const w = world; if (di < 0 || di >= w.doors.length || w.walk) return;
+  const target = w.doors[di].tile; if (target === w.piv){ worldLanded(); return; }
+  w.walk = { target, t:0 }; $('#wCard').classList.add('hidden');
+}
+function worldWalkStep(){
+  const w = world, k = w.walk; if (!k) return;
+  if (w.piv < k.target) worldHopTo(w.piv + 1, true); else if (w.piv > k.target) worldHopTo(w.piv - 1, true);
+  if (w.piv === k.target){ w.walk = null; worldLanded(); }
+}
+function worldJump(dir){                                    // ← → : 이전/다음 레벨 문으로
+  const w = world; if (w.walk) return; let di = w.door;
+  if (di >= 0) di += dir;
+  else if (dir > 0) di = w.doors.findIndex(d => d.tile > w.piv);
+  else { di = -1; for (let k = w.doors.length - 1; k >= 0; k--) if (w.doors[k].tile < w.piv){ di = k; break; } }
+  if (di >= 0 && di < w.doors.length) worldGoDoor(di);
+}
+function worldEnter(){
+  const w = world; if (w.door < 0 || w.walk) return;
+  const d = w.doors[w.door];
+  if (d.make){ initAudio(); $('#select').classList.remove('hidden'); const c = $('#custom'); if (c && c.scrollIntoView) c.scrollIntoView({ block:'center' }); return; }
+  startGame();
+}
+function worldInput(e){
+  const k = e.key;
+  if (k === 'Escape'){ closeWorld(); return; }
+  initAudio(); if (AC) AC.resume();
+  if (k === 'Enter'){ worldEnter(); return; }
+  if (k === 'ArrowRight' || e.code === 'KeyD'){ worldJump(1); return; }
+  if (k === 'ArrowLeft' || e.code === 'KeyA'){ worldJump(-1); return; }
+  if (!world.walk) worldHop();
+}
+function worldView(){ const land = H < 520 && W > H; return { S:clamp(Math.min(W, H * .9) / 6.4, 40, 96), ox:land ? W * .34 : W / 2, oy:land ? H * .5 : H * .4 }; }
+function worldTap(x, y){
+  const w = world, v = worldView(); let best = -1, bd = 1e9;
+  w.doors.forEach((d, di) => { const t = w.tiles[d.tile], dd = Math.hypot(v.ox + (t.x - w.cx) * v.S - x, v.oy + (t.y - w.cy) * v.S - y); if (dd < v.S * .75 && dd < bd){ bd = dd; best = di; } });
+  if (best === w.door && best >= 0) worldEnter(); else if (best >= 0) worldGoDoor(best); else if (!w.walk) worldHop();
+}
+function renderWorld(dt){
+  dt = Math.max(0, Math.min(dt, .25));                      // 시간이 거꾸로 가거나 너무 크게 튀어도 안전하게
+  const w = world, v = worldView(), S = v.S, T = w.tiles, P = T[w.piv];
+  if (!w.walk) w.ang += W_OMEGA * dt;
+  else { w.walk.t -= dt; if (w.walk.t <= 0){ w.walk.t = .085; worldWalkStep(); } }
+  if (w.slide){ w.slide.t += dt / .09; if (w.slide.t >= 1) w.slide = null; }
+  w.shake = Math.max(0, w.shake - dt * 4); w.lock = Math.max(0, w.lock - dt);
+  const k = 1 - Math.exp(-9 * dt); w.cx += (P.x - w.cx) * k; w.cy += (P.y - w.cy) * k;
+  g.clearRect(0, 0, W, H);
+  const shx = w.shake ? (Math.random() - .5) * S * .14 * w.shake : 0, shy = w.shake ? (Math.random() - .5) * S * .14 * w.shake : 0;
+  const X = x => v.ox + shx + (x - w.cx) * S, Y = y => v.oy + shy + (y - w.cy) * S, vis = (x, y, m) => x > -m && x < W + m && y > -m && y < H + m;
+  // 타일 (문 타일은 더 크고, 곡 빠르기에 따라 얼음색 -> 불꽃색)
+  for (let i = 0; i < T.length; i++){
+    const t = T[i], x = X(t.x), y = Y(t.y); if (!vis(x, y, S * 1.5)) continue;
+    const door = t.door >= 0 ? w.doors[t.door] : null, past = i <= w.piv, sz = door ? S * 1.22 : S * TS_K;
+    const nx = T[i + 1], pv = T[i - 1], rot = door ? 0 : nx ? Math.atan2(nx.y - t.y, nx.x - t.x) : pv ? Math.atan2(t.y - pv.y, t.x - pv.x) : 0;   // 길 타일은 가는 방향으로 길게
+    setXf(x, y, rot, sz, sz);
+    if (door){ g.globalAlpha = i === w.piv ? 1 : .9; g.fillStyle = doorCol(door); g.fill(UNIT_RR); g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = (i === w.piv ? 3.4 : 1.8) / sz; g.stroke(UNIT_RR); }
+    else { g.globalAlpha = past ? .8 : .55; g.fillStyle = past ? '#7fa4ff' : '#34437a'; g.fill(TILE_RR); g.globalAlpha = past ? .7 : .45; g.strokeStyle = '#cfe0ff'; g.lineWidth = 1.4 / sz; g.stroke(TILE_RR); }
+  }
+  resetXf(); g.globalAlpha = 1;
+  // 건너갈 타일 신호: 행성이 앞/뒤 이웃 타일 쪽 범위에 오면 그 타일이 깜빡여요 (지금 누르면 거기로 가요)
+  const ti = w.walk ? -1 : worldTarget();
+  if (ti >= 0){ const B = T[ti], door = B.door >= 0, nb = T[ti + 1], pb = T[ti - 1], rb = door ? 0 : nb ? Math.atan2(nb.y - B.y, nb.x - B.x) : pb ? Math.atan2(B.y - pb.y, B.x - pb.x) : 0, bs = door ? S * 1.34 : S * TS_K * 1.08; setXf(X(B.x), Y(B.y), rb, bs, bs); g.globalAlpha = .55 + .4 * Math.sin(menuT * 14); g.strokeStyle = '#fff'; g.lineWidth = 3 / bs; g.stroke(door ? UNIT_RR : TILE_RR); g.globalAlpha = 1; resetXf(); }
+  // 글자: 문 번호와 레벨 이름 (가까운 문만)
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const FONT = '"Do Hyeon","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  for (let di = 0; di < w.doors.length; di++){
+    const d = w.doors[di], t = T[d.tile], x = X(t.x), y = Y(t.y); if (!vis(x, y, S * 2)) continue;
+    const dist = Math.hypot(t.x - P.x, t.y - P.y), al = d.tile === w.piv ? 1 : clamp(1 - (dist - 3.5) / 2.5, 0, 1); if (al <= 0) continue;
+    g.globalAlpha = al; g.font = '700 ' + Math.round(S * .36) + 'px ' + FONT; g.fillStyle = '#071022'; g.fillText(d.make ? '+' : String(di + 1), x, y + 1);
+    g.font = '700 ' + Math.round(S * (d.tile === w.piv ? .34 : .28)) + 'px ' + FONT; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = 'rgba(5,8,22,.9)';
+    const label = d.make ? '내 음악 맵 만들기' : MAPS[d.map].name; g.strokeText(label, x, y - S * .98); g.fillStyle = '#fff'; g.fillText(label, x, y - S * .98);
+  }
+  { const t = T[0], x = X(t.x), y = Y(t.y); if (vis(x, y, S) && w.piv < 5){ g.globalAlpha = clamp(1 - w.piv / 5, 0, 1); g.font = '700 ' + Math.round(S * .24) + 'px ' + FONT; g.fillStyle = 'rgba(207,224,255,.9)'; g.fillText('START', x, y - S * .75); } }
+  g.globalAlpha = 1;
+  // 행성: 피벗(현재 타일) + 궤도를 도는 행성. 타일에 도착하는 순간에는 건너오는 행성이 미끄러져 들어와요
+  const sl = w.slide, e = sl ? 1 - Math.pow(1 - sl.t, 3) : 1, px = sl ? sl.fx + (P.x - sl.fx) * e : P.x, py = sl ? sl.fy + (P.y - sl.fy) * e : P.y;
+  const pvX = X(px), pvY = Y(py), fX = X(P.x + Math.cos(w.ang)), fY = Y(P.y + Math.sin(w.ang)), r = S * .2, freeCol = w.fireP ? ICE : FIRE, pivCol = w.fireP ? FIRE : ICE;
+  g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1; g.beginPath(); g.arc(X(P.x), Y(P.y), S, 0, 7); g.stroke();
+  if (!lowFx && !w.walk){ for (let j = 1; j <= 9; j++){ const aa = w.ang - j * .085; g.globalAlpha = .4 * (1 - j / 10); g.fillStyle = freeCol; g.beginPath(); g.arc(X(P.x + Math.cos(aa)), Y(P.y + Math.sin(aa)), r * (1 - j / 14), 0, 7); g.fill(); } g.globalAlpha = 1; }
+  planet(pvX, pvY, pivCol, r); planet(fX, fY, freeCol, r);
+  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(1.5, S * .035);           // 흰 테두리: 같은 색 문 타일 위에서도 행성이 잘 보여요
+  g.beginPath(); g.arc(pvX, pvY, r * .96, 0, 7); g.stroke(); g.beginPath(); g.arc(fX, fY, r * .96, 0, 7); g.stroke();
+  // 도착 효과
+  for (let i = w.rings.length - 1; i >= 0; i--){ const rg = w.rings[i]; rg.t += dt / .4; if (rg.t >= 1){ w.rings.splice(i, 1); continue; } g.globalAlpha = (1 - rg.t) * .7; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(X(rg.x), Y(rg.y), S * (.4 + rg.t * .9), 0, 7); g.stroke(); }
+  g.globalAlpha = 1;
+}
+$('#wBack').addEventListener('click', e => { e.currentTarget.blur(); closeWorld(); });
+$('#wGo').addEventListener('click', e => { e.currentTarget.blur(); worldEnter(); });
+document.querySelectorAll('#wDiff button').forEach(b => b.addEventListener('click', e => {
+  e.currentTarget.blur(); cfg.diff = +b.dataset.d;
+  document.querySelectorAll('#diffSeg button').forEach(x => x.classList.toggle('active', +x.dataset.d === cfg.diff));
+  refreshBest(); saveSettings(); worldLanded();
+}));
+// ---- 내 음악 파일로 맵 만들기 UI ----
+const cmsg = $('#customMsg');
+$('#btnMakeMap').addEventListener('click', async () => {
+  const f = $('#audioFile').files[0], btn = $('#btnMakeMap');
+  if (!f){ cmsg.textContent = '먼저 음악 파일을 골라 주세요.'; return; }
+  btn.disabled = true;
+  try {
+    initAudio(); try { await AC.resume(); } catch (e) {}
+    cmsg.textContent = '파일 읽는 중...';
+    const raw = await f.arrayBuffer();
+    cmsg.textContent = '소리를 푸는 중...';
+    const buf = await AC.decodeAudioData(raw);
+    if (buf.duration > 600) throw new Error('10분보다 긴 곡은 지원하지 않아요');
+    const an = await analyzeAudio(buf, parseFloat($('#bpmInput').value) || 0, p => { cmsg.textContent = '박자 분석 중... ' + Math.round(p * 100) + '%'; });
+    const ch = buildCustomChart(an, +$('#densSel').value, f.name);
+    registerCustomMap({ name:f.name.replace(/\.[^.]+$/, '').slice(0, 24), bpm:an.bpm, t0:an.t0, digits:ch.digits, durQ:ch.durQ, buf });
+    cmsg.textContent = '완료! BPM ' + an.bpm.toFixed(1) + ', 눌러야 하는 타일 ' + ch.count + '개. 맵 목록 맨 아래에 추가해서 선택해 두었어요. 소리와 타일이 어긋나면 입력 지연 보정으로 맞춰 주세요.';
+  } catch (e){ cmsg.textContent = '실패: ' + (e && e.message ? e.message : e); console.error(e); }
+  btn.disabled = false;
+});
+updateDiffLabels();
+// (시작할 때 기본 맵 곡을 미리 만들지 않아요: 월드에서 레벨 문에 도착하거나 목록에서 고를 때 만들어요. 첫 화면과 배터리를 아껴요)
+$('#dbgToggle').addEventListener('change', e => { dbg.on = e.target.checked; dbg.dts.length = 0; dbg.raf.length = 0; dbg.t0 = 0; dbg.lastRaf = 0; dbg.el.classList.toggle('hidden', !dbg.on); saveSettings(); });
+$('#offset').addEventListener('input', e => { cfg.offset = +e.target.value; $('#offVal').textContent = (cfg.offset > 0 ? '+' : '') + cfg.offset + 'ms'; saveSettings(); });
+$('#densSel').addEventListener('change', saveSettings);
+// ---- 설정 저장: 새로고침해도 입력 지연 보정, 난이도, 맵, 노트 밀도, 진단 표시가 유지돼요 ----
+const SKEY = 'bo_settings_v1';
+function saveSettings(){
+  try { const m = MAPS[cfg.map]; localStorage.setItem(SKEY, JSON.stringify({ offset:cfg.offset, diff:cfg.diff, mapId:m && !m.custom ? m.id : null, dens:+$('#densSel').value, dbg:dbg.on })); } catch (e) {}
+}
+(function loadSettings(){
+  let sv = {}; try { sv = JSON.parse(localStorage.getItem(SKEY) || '{}') || {}; } catch (e) {}
+  if (Number.isFinite(sv.offset)){ cfg.offset = Math.max(-200, Math.min(200, Math.round(sv.offset))); $('#offset').value = cfg.offset; $('#offVal').textContent = (cfg.offset > 0 ? '+' : '') + cfg.offset + 'ms'; }
+  if ([0, 1, 2].includes(sv.diff)){ cfg.diff = sv.diff; document.querySelectorAll('#diffSeg button').forEach(x => x.classList.toggle('active', +x.dataset.d === cfg.diff)); }
+  if (typeof sv.mapId === 'number'){ const i = MAPS.findIndex(m => m.id === sv.mapId); if (i >= 0){ cfg.map = i; buildMapList(); } }
+  if ([0, 1, 2].includes(sv.dens)) $('#densSel').value = String(sv.dens);
+  if (sv.dbg){ $('#dbgToggle').checked = true; dbg.on = true; dbg.el.classList.remove('hidden'); }
+  refreshBest();
+})();
+$('#verTag').textContent = VERSION;
+if (FEEDBACK_URL){ const a = $('#feedback'); a.href = FEEDBACK_URL; a.classList.remove('hidden'); }
+$('#btnStart').addEventListener('click', startGame);
+$('#btnPause').addEventListener('pointerdown', e => { e.stopPropagation(); pauseGame(); });
+$('#btnResume').addEventListener('click', resumeGame);
+$('#btnAuto').addEventListener('click', () => { cfg.auto = !cfg.auto; updateAutoUI(); });
+$('#autoToggle').addEventListener('change', e => { cfg.auto = e.target.checked; updateAutoUI(); });
+$('#btnRetry1').addEventListener('click', startGame);
+$('#btnRetry2').addEventListener('click', startGame);
+$('#btnMenu1').addEventListener('click', toSelect);
+$('#btnMenu2').addEventListener('click', toSelect);
+refreshBest();
+})();
+</script>
+</body>
+</html>
