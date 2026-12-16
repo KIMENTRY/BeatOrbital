@@ -4,12 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>박자궤도 · 리듬 게임</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="박자궤도 · 리듬 게임">
+<meta property="og:description" content="박자에 맞춰 두 행성을 두드리는 리듬 게임. 설치 없이 브라우저에서 바로 플레이해요.">
 <meta name="description" content="박자에 맞춰 두 행성을 두드리는 리듬 게임. 9개 맵, 마법진, 내 음악으로 맵 만들기까지. 설치 없이 브라우저에서 바로 플레이해요.">
 <meta name="theme-color" content="#070b1c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet" media="print" onload="this.media='all'">   <!-- 폰트는 첫 화면을 막지 않고 뒤에서 불러와요 (느린 모바일 데이터에서도 바로 시작) -->
+<noscript><link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
   --bg:#070b1c; --panel:rgba(12,18,42,.86); --ink:#eef2ff; --muted:#8f9cc6;
@@ -78,7 +85,7 @@ input[type=range]{width:100%;accent-color:var(--ice);margin:2px 0}
 #hud .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 #score{font-family:'Do Hyeon',sans-serif;font-size:clamp(26px,5vw,38px);line-height:1;font-variant-numeric:tabular-nums}
 #acc{font-size:13px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
-#btnPause{pointer-events:auto;all:unset;box-sizing:border-box;cursor:pointer;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+#btnPause{all:unset;pointer-events:auto;box-sizing:border-box;cursor:pointer;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
   border:1px solid var(--line);background:rgba(10,15,36,.6);font-size:16px;color:var(--ink)}
 #menu .beta-note{margin:-8px 0 16px;font-size:12px;line-height:1.6;color:var(--gold)}
 #menu .beta-note a{color:var(--ice)}
@@ -90,6 +97,25 @@ input[type=range]{width:100%;accent-color:var(--ice);margin:2px 0}
 #custom .btn{padding:9px 12px;font-size:13px}
 #custom .beta-badge,.beta-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(255,217,90,.16);border:1px solid rgba(255,217,90,.5);color:var(--gold);font-size:10.5px;font-weight:700;letter-spacing:.04em;vertical-align:1px}
 #customMsg{margin-top:8px;font-size:12.5px;line-height:1.55;color:var(--gold);min-height:1em}
+#world{position:absolute;inset:0;pointer-events:none;z-index:6}
+#world>*{pointer-events:auto}
+#wBack{all:unset;pointer-events:auto;box-sizing:border-box;cursor:pointer;position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 12px);padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(10,15,36,.78);font-weight:700;font-size:14px;color:var(--ink)}
+#wHint{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 14px);max-width:calc(100% - 150px);text-align:center;font-size:12px;line-height:1.55;color:var(--muted);pointer-events:none!important}
+#wCard{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:min(94vw,540px);box-sizing:border-box;background:rgba(10,15,38,.95);border:1px solid var(--line);border-radius:20px;padding:16px 16px 14px;box-shadow:0 18px 60px rgba(0,0,0,.55)}
+#wTitle{font-family:'Do Hyeon','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:28px;line-height:1.15}
+#wMeta{font-size:13px;color:var(--muted);margin-top:2px}
+#wBadges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#wBadges span{font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:#cfd8ff;background:rgba(255,255,255,.04)}
+#wStat{font-size:12.5px;color:var(--gold);margin-top:8px;min-height:1em}
+#wDiff{margin-top:10px}
+#wBtns{display:flex;gap:8px;margin-top:12px}
+#wBtns .btn{padding:12px 10px;font-size:15px}
+#wBtns .main{flex:1}
+@media (orientation:landscape) and (max-height:520px){
+  #wCard{left:auto;right:12px;transform:none;width:min(46vw,340px);bottom:12px;padding:12px}
+  #wTitle{font-size:23px}
+  #wHint{max-width:calc(54vw - 150px);left:auto;right:auto;margin-left:0;transform:none;left:150px;text-align:left}
+}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);max-width:88%;z-index:30;background:rgba(10,16,38,.94);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;line-height:1.5;padding:9px 14px;border-radius:12px;text-align:center;pointer-events:none}
 #autoTag{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 14px);z-index:4;font-size:11.5px;font-weight:700;color:#071022;background:var(--gold);padding:3px 11px;border-radius:999px;pointer-events:none}
 #prog{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;background:rgba(255,255,255,.08)}
@@ -135,6 +161,22 @@ input[type=range]{width:100%;accent-color:var(--ice);margin:2px 0}
     </div>
   </section>
 
+  <section id="world" class="hidden">
+    <button id="wBack" type="button">← 뒤로</button>
+    <div id="wHint"></div>
+    <div id="wCard" class="hidden">
+      <div id="wTitle"></div><div id="wMeta"></div>
+      <div id="wBadges"></div><div id="wStat"></div>
+      <div class="seg" id="wDiff">
+        <button data-d="0" type="button">쉬움<small></small></button>
+        <button data-d="1" type="button">보통<small></small></button>
+        <button data-d="2" type="button">어려움<small></small></button>
+      </div>
+      <div id="wBtns">
+        <button class="btn main" id="wGo" type="button">▶ 시작</button>
+      </div>
+    </div>
+  </section>
   <section id="select" class="screen hidden">
     <div class="panel">
       <div class="sel-head"><button class="btn" id="btnBack">뒤로</button><div id="selTitle"></div></div>
@@ -219,7 +261,9 @@ const IS_MOBILE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches
 const PIXEL_BUDGET = IS_MOBILE ? .9e6 : 4.2e6;     // 캔버스 실제 픽셀 수 상한. 고해상도 휴대폰에서 픽셀이 너무 많으면 GPU 메모리/채우기가 모자라 색 글리치와 끊김이 생겨요
 let W = 0, H = 0, dprCap = Math.min(2, window.devicePixelRatio || 1), curDpr = 1, rectL = 0, rectT = 0, lowFx = IS_MOBILE;
 const sprites = new Map();                          // 행성/원 스프라이트 캐시
+let pauseDrawn = false;                                        // 일시정지 화면을 이미 그렸는지 (화면 크기가 바뀌면 다시 그려요)
 function resize(){
+  pauseDrawn = false;
   W = canvas.clientWidth; H = canvas.clientHeight;
   curDpr = Math.max(.75, Math.min(2, dprCap, window.devicePixelRatio || 1, Math.sqrt(PIXEL_BUDGET / Math.max(1, W * H))));
   canvas.width = Math.round(W * curDpr); canvas.height = Math.round(H * curDpr);
@@ -404,7 +448,17 @@ const SONGS = [
     bass:{ wave:'sawtooth', lp:560, gain:.2, steps:[[0,6,10],[0,3,6,10,14],[0,3,6,8,10,14]], len:[3,1.6,1.4], up:[[],[],[]] },
     arp:{ wave:'sawtooth', gain:.04, lp:3400, every:[0,4,2], len:1.5 },
     pad:{ wave:'sawtooth', gain:.03, oct:-12, a:.1, lp:1800 },
-    lead:{ wave:'square', det:.004, lp:3600, gain:.05, lo:62, hi:86, start:74, shimmer:true } }
+    lead:{ wave:'square', det:.004, lp:3600, gain:.05, lo:62, hi:86, start:74, shimmer:true } },
+  { // 14. 쌍둥이 별: 145 BPM, F#단조. 45도로 이어진 두 타일을 거의 동시에 치는 동타 구간이 나오는 일렉트로 팝
+    genre:'일렉트로 팝', key:6, scale:[0,2,3,5,7,8,10],
+    prog:chords([[6,'min'],[2,'maj'],[9,'maj'],[4,'maj'],[6,'min'],[2,'maj'],[11,'min'],[1,'maj']]),
+    form:[0, 1,1,1,1, 2,2,2,2, 3,3,3,3,3,3,3,3, 1,1,1,1, 2,2,2,2, 3,3,3,3],
+    drums:{ kick:[[0,8],[0,4,8,12],[0,4,8,10,12]], snare:[[],[4,12],[4,12]], clap:[[],[],[4,12]],
+            hat:[[2,6,10,14],[0,2,4,6,8,10,12,14],[0,2,4,6,8,10,12,14]], ohat:[[],[2,6,10,14],[2,6,10,14]], crash:true, fill:true },
+    bass:{ wave:'sawtooth', lp:600, gain:.2, steps:[[0,6,10],[0,3,6,10,14],[0,2,3,6,8,10,11,14]], len:[3,1.6,1.4], up:[[],[],[]] },
+    arp:{ wave:'square', gain:.04, lp:3200, every:[0,4,2], len:1.4 },
+    pad:{ wave:'triangle', gain:.04, oct:-12, a:.08 },
+    lead:{ wave:'sawtooth', det:.006, lp:4200, gain:.055, lo:66, hi:90, start:78, shimmer:true } }
 ];
 // 맵 = BPM / 곡 / 배치 시드 (BPM 순서. id 는 최고 기록 저장용 고유 번호)
 const MAPS = [
@@ -418,6 +472,7 @@ const MAPS = [
   { id:10, name:'빙하 균열',     bpm:135, seed:113, tag:'신규', song:SONGS[10] },
   { id:6,  name:'골목 불꽃',     bpm:140, seed:71,  tag:'특수 타일', song:SONGS[6] },
   { id:8,  name:'마법진',        bpm:140, seed:97,  tag:'고난도', song:SONGS[8] },
+  { id:14, name:'쌍둥이 별',     bpm:145, seed:149, tag:'신규', song:SONGS[14] },
   { id:3,  name:'혜성',          bpm:150, seed:41,  tag:'특수 타일', song:SONGS[3] },
   { id:11, name:'용암 도로',     bpm:160, seed:127, tag:'신규', song:SONGS[11] },
   { id:7,  name:'은하 철도',     bpm:170, seed:83,  tag:'특수 타일', song:SONGS[7] },
@@ -437,6 +492,8 @@ const MAPS = [
 //   t<n>     n번째 타일마다 한 번씩만 눌러요. 나머지 타일은 자동으로 지나가요 (t1 = 모든 타일을 누름)
 //   z<배율>  카메라 확대 (z1 = 원래대로, z1.8 = 확대)
 //   f<n>     이 타일부터 n칸 앞까지가 한 화면에 들어오도록 카메라를 맞춰요 (마법진 전체 보기)
+//   c        동타 타일: 이 타일에서 다음 타일까지 아주 짧은 시간(1/32박)에 넘어가서 두 타일을 거의 동시에 쳐야 해요.
+//            그만큼 다음 타일의 회전이 길어져서 그다음 타일의 박자는 그대로예요. 회전각이 작은(45°) 타일에 쓰면 두 타일이 작은 각도로 이어져요
 //   r        방향 전환 타일: 이 타일부터 행성이 도는 방향이 반대가 돼요 (시계 <-> 반시계). 한 번 더 쓰면 원래 방향으로 돌아와요
 //            S자(지그재그) 구간의 모든 타일에 r 을 쓰면 0.5박 일정한 빠른 박으로 계속 칠 수 있어요 (시계 방향 그대로면 0.5박과 1.5박이 번갈아 나와요)
 //            S자 구간(2464246 꼴, 90도 회전이 +2 +2 -2 -2 로 반복)은 2칸마다 r 을 쓰면 0.5박 일정한 박이 돼요 (S자 협곡 맵)
@@ -457,6 +514,7 @@ const MAP_TEXT = `
 11 | 용암 도로 | 2027206022202002224242424212220122464246425252464246424466661664646464666066646664642464246442223222220243222522224246424642 | 9:x0.5;11:x1;14:r;19:r;20:r;21:r;22:r;23:r;24:r;25:r;26:r;34:x2;38:x1;57:r;60:r;63:r;64:r;65:r;66:r;67:r;68:r;69:r;70:r;75:r;85:x0.5;87:x2;94:x1;98:x0.5;100:x1;107:r;112:x2;116:x1
 12 | 초신성 | 2022206022222006660666660666060666002220606060602224202422222020602060202024242424242420220666020202020202022202222222420202 | 18:r;20:x2;24:x1;30:x0.5;32:x1;40:r;41:r;42:r;43:r;44:r;45:r;46:r;47:r;53:r;55:x0.5;57:x2;61:x1;95:r;100:r;101:r;102:r;103:r;104:r;105:r;106:r;107:r;112:r;118:r
 13 | S자 협곡 | 222022202220202224242424202024242202060222222202021222060206020602060232323232060206020602060232324242424242424242446660666424642464246424645664246424642464246424642467676565602060206020602066646424642464246545420242024202420242024202420242024464606460646064606460 | 39:r;43:x0.5;46:x1;54:r;56:r;58:r;60:r;62:r;64:r;66:r;68:r;78:r;80:r;82:r;84:r;86:r;88:r;90:r;92:r;101:x2;107:x1;110:x0.5;112:x2;117:x1;123:r;125:r;127:r;129:r;131:r;133:r;135:r;137:r;143:r;145:r;147:r;149:r;151:r;153:r;155:r;157:r;159:r;161:r;163:r;165:r;171:r;175:r;177:r;179:r;181:r;183:r;185:r;187:r;189:r;198:x2;202:x0.5;204:x1;208:r;211:r;213:r;215:r;217:r;219:r;221:r;223:r;225:r;227:r;229:r;231:r;233:r;235:r;237:r;239:r;241:r;248:r;250:r;252:r;254:r;256:r;258:r;260:r;262:r
+14 | 쌍둥이 별 | 242420222272202222022727200666636607661276127612761276122766766612761276127612765656464646466366363644222727202225632225632563256325632563256324322 | 10:c;21:c;23:c;31:c;38:r,c;40:r,c;42:r,c;44:r,c;46:r,c;48:r,c;50:r,c;52:r,c;54:r,c;57:r,c;64:r,c;66:r,c;68:r,c;70:r,c;72:r,c;74:r,c;76:r,c;78:r,c;93:c;96:c;98:c;105:c;107:c;113:r,c;115:r,c;119:r,c;121:r,c;123:r,c;125:r,c;127:r,c;129:r,c;131:r,c;133:r,c;135:r,c;137:r,c;139:r,c;141:r,c
 `;
 const SQ = Math.SQRT1_2;
 const DIR_VEC = [[0, -1], [SQ, -SQ], [1, 0], [SQ, SQ], [0, 1], [-SQ, SQ], [-1, 0], [-SQ, -SQ]];
@@ -485,6 +543,7 @@ function parseEvents(str){
     for (const tok of rest.split(',')){
       const t2 = tok.trim();
       if (t2 === 'r'){ ev.r = true; continue; }
+      if (t2 === 'c'){ ev.c = true; continue; }
       const c = t2[0], v = parseFloat(t2.slice(1));
       if (v > 0 && 'xdtzf'.includes(c)) ev[c] = v;
     }
@@ -496,8 +555,8 @@ function parseEvents(str){
 function loadChart(digits, evStr, durQ){
   const k = digits.split('').map(Number), al = d => (d * 45 + 270) % 360, evs = parseEvents(evStr);   // 화면 각도 (→ 0°, 시계 방향이 +)
   let x = 0, y = 0, beat = ORBIT_START_BEAT;
-  const tiles = [{ x, y, beat, p:(al(k[0]) + 180) % 360, dur:1, auto:false, mark:0, rot:1, twirl:false }], thetas = [], cam = [];
-  const st = { x:1, d:null, t:1, anchor:0, cw:true, eff:1 };   // eff: 직전 속도 변화 타일에서 정해진 속도 (다음 속도 변화 타일까지 유지)    // cw: 지금 행성이 시계 방향으로 도는 중인지 (방향 전환 타일에서 뒤집힘)            // 지금 적용 중인 속도 배율 / 고정 길이 / 눌러야 하는 간격
+  const tiles = [{ x, y, beat, p:(al(k[0]) + 180) % 360, dur:1, auto:false, mark:0, rot:1, twirl:false, chord:0 }], thetas = [], cam = [];
+  const st = { x:1, d:null, t:1, anchor:0, cw:true, eff:1, carry:0, chordNext:0 };   // eff: 직전 속도 변화 타일에서 정해진 속도 (다음 속도 변화 타일까지 유지)    // cw: 지금 행성이 시계 방향으로 도는 중인지 (방향 전환 타일에서 뒤집힘)            // 지금 적용 중인 속도 배율 / 고정 길이 / 눌러야 하는 간격
   for (let i = 0; i < k.length; i++){
     const e = i > 0 ? evs[i] : null;
     if (e){
@@ -510,12 +569,17 @@ function loadChart(digits, evStr, durQ){
     tiles[i].rot = st.cw ? 1 : -1;
     const th = i === 0 ? 180 : st.cw ? ((al(k[i]) - tiles[i].p) % 360 + 360) % 360 : ((tiles[i].p - al(k[i])) % 360 + 360) % 360;   // 반시계 회전이면 반대쪽으로 잰 각도
     if (th < 1) throw new Error('맵 오류: ' + i + '번째 타일에서 온 길로 되돌아가요');
-    const dur = i === 0 ? 1 : durQ ? durQ[i - 1] / 4 : st.d !== null ? st.d : th / 180 / st.x;   // durQ: 타일마다 길이를 직접 지정한 맵(음악 파일에서 만든 맵)
+    let dur = i === 0 ? 1 : durQ ? durQ[i - 1] / 4 : st.d !== null ? st.d : th / 180 / st.x;   // durQ: 타일마다 길이를 직접 지정한 맵(음악 파일에서 만든 맵)
     if (e && (e.x !== undefined || e.d !== undefined)){ const eff = st.d !== null ? 1 / st.d : st.x; tiles[i].mark = eff < st.eff - 1e-9 ? 1 : eff > st.eff + 1e-9 ? 2 : 0; st.eff = eff; }   // 속도가 바뀌는 타일: 1 = 직전보다 느려짐(저속), 2 = 빨라짐(고속). 속도 구간 끝에서 원래 속도로 돌아오는 타일에도 표식이 붙어요
+    if (!durQ && i > 0){
+      if (e && e.c && dur > CHORD_DUR){ st.carry = dur - CHORD_DUR; dur = CHORD_DUR; tiles[i].chord = 1; st.chordNext = 2; }   // 동타: 이 회전은 순식간에, 모자란 시간은 다음 회전이 이어받아요
+      else if (st.carry){ dur += st.carry; st.carry = 0; }
+    }
     tiles[i].dur = dur;
     thetas.push(th); beat += dur;
     x += DIR_VEC[k[i]][0]; y += DIR_VEC[k[i]][1];
-    tiles.push({ x, y, beat, p:(al(k[i]) + 180) % 360, dur:1, auto:(i + 1 - st.anchor) % st.t !== 0, mark:0, rot:1, twirl:false });
+    tiles.push({ x, y, beat, p:(al(k[i]) + 180) % 360, dur:1, auto:(i + 1 - st.anchor) % st.t !== 0, mark:0, rot:1, twirl:false, chord:st.chordNext });
+    st.chordNext = 0;
   }
   for (const c of cam){                                 // f: 화면에 맞출 타일 범위의 경계
     if (!c.f) continue;
@@ -536,7 +600,7 @@ function compose(mi){
   }
   const digits = CHARTS[m.id];
   if (!digits) throw new Error('맵 데이터 없음: ' + m.name);
-  const ch = loadChart(digits, EVENTS[m.id]), hitBeats = ch.tiles.slice(1).filter(t => !t.auto).map(t => t.beat);   // 멜로디/서클 노트는 눌러야 하는 타일만
+  const ch = loadChart(digits, EVENTS[m.id]), hitBeats = ch.tiles.slice(1).filter(t => !t.auto && t.chord !== 2).map(t => t.beat);   // 멜로디/서클 노트는 눌러야 하는 타일만 (동타 한 쌍은 한 번으로)
   return { tiles:ch.tiles, thetas:ch.thetas, cam:ch.cam, hitBeats, lead:composeLead(m, hitBeats, mulberry32(m.seed * 104729 + 17)) };
 }
 function composeLead(m, hitBeats, rnd){
@@ -590,6 +654,7 @@ function composeLead(m, hitBeats, rnd){
   return lead;
 }
 const WIN = { perfect:.05, great:.1, good:.16 };
+const CHORD_DUR = 1 / 32;                                       // 동타: 두 타일 사이 시간(박). 거의 동시에 눌러도 정확하게 판정되도록 아주 짧게
 const ORBIT_START_BEAT = 3;   // 궤도 모드: 카운트 3-2-1(0~2박) 다음 박에 바로 회전 시작
 const MISS_DEG = 120;   // 궤도 모드: 아무 입력 없이 목표 타일을 지나 이 각도만큼 더 돌면 MISS
 const PTS = { perfect:300, great:200, good:100, miss:0 };
@@ -604,7 +669,7 @@ function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t
 /* ---------- 설정 / 상태 ---------- */
 const VERSION = 'BETA 0.9';                                  // 배포할 때 버전 표기
 const FEEDBACK_URL = '';                                      // 의견 받을 주소(설문/폼/메일 링크). 비워 두면 안내 링크를 숨겨요
-const cfg = { mode:'orbit', map:2, diff:1, offset:0, auto:false };   // auto: 자동 플레이(감상용). 저장하지 않고 이 창을 닫으면 꺼져요
+const cfg = { mode:'orbit', map:Math.max(0, MAPS.findIndex(m => m.id === 1)), diff:1, offset:0, auto:false };   // 기본 선택 맵: 불과 얼음 (저장된 설정이 있으면 그 값으로 덮어써요)   // auto: 자동 플레이(감상용). 저장하지 않고 이 창을 닫으면 꺼져요
 const half = () => DIFFS[cfg.diff].deg;   // 궤도 모드 성공 범위(좌우 °)
 let scene = 'menu';           // menu | play | pause | result
 let level = null, run = null, song = null, lastS = 0;
@@ -719,17 +784,11 @@ function biquad(type, freq, sr, Q){                      // RBJ 쌍이차 필터
   else { b0 = al; b1 = 0; b2 = -al; }                    // bandpass
   return [b0 / a0, b1 / a0, b2 / a0, -2 * cs / a0, (1 - al) / a0];
 }
-function synthTone(type, f, t, dur, peak, o){
-  const sr = SYN.sr, out = SYN.out, i0 = Math.round(t * sr);
-  if (i0 < 0 || i0 >= SYN.len) return;
-  const a = o.a !== undefined ? o.a : .005, d = Math.max(dur, a + .01);
-  const na = Math.max(1, Math.round(a * sr)), nd = Math.max(1, Math.round((d - a) * sr)), n = Math.min(na + nd, SYN.len - i0);
-  const dec = Math.pow(1e-4 / peak, 1 / nd), slide = o.slide ? Math.pow(o.slide / f, 1 / Math.max(1, Math.round(d * sr))) : 1;
+function toneLoop(dst, off, n, na, dec, peak, kind, f, sr, slide, o){      // 음 하나의 파형을 dst 에 더해 넣고, 실제로 쓴 샘플 수를 돌려줘요
   let lp = false, z1 = 0, z2 = 0, b0 = 0, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
   if (o.lp){ const c = biquad('lowpass', o.lp, sr, 1.122); b0 = c[0]; b1 = c[1]; b2 = c[2]; a1 = c[3]; a2 = c[4]; lp = true; }
-  const kind = type === 'sine' ? 0 : type === 'triangle' ? 1 : type === 'sawtooth' ? 2 : 3;
-  let ph = 0, fr = f / sr, env = 1e-4;
-  for (let i = 0; i < n; i++){
+  let ph = 0, fr = f / sr, env = 1e-4, i = 0;
+  for (; i < n; i++){
     if (i < na) env = 1e-4 + (peak - 1e-4) * (i / na); else { env *= dec; if (env < 4e-4) break; }
     let x;
     if (kind === 0) x = Math.sin(TAU * ph);
@@ -737,10 +796,34 @@ function synthTone(type, f, t, dur, peak, o){
     else if (kind === 2) x = 2 * ph - 1 - polyBlep(ph, fr);
     else { x = ph < .5 ? 1 : -1; x += polyBlep(ph, fr); x -= polyBlep(ph + .5 >= 1 ? ph - .5 : ph + .5, fr); }
     if (lp){ const y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; x = y; }
-    out[i0 + i] += x * env;
+    dst[off + i] += x * env;
     ph += fr; if (ph >= 1) ph -= 1;
     fr *= slide;
   }
+  return i;
+}
+// 합성 속도: 같은 음(종류, 높이, 길이, 크기, 옵션이 같은 음)이 곡 안에서 두 번째로 나오면 파형을 한 번만 계산해 두고, 그다음부터는 복사해서 섞어요 (소리는 같아요)
+const TCACHE = new Map(), TSEEN = new Set(); let tcBytes = 0;
+function toneClear(){ TCACHE.clear(); TSEEN.clear(); tcBytes = 0; }
+function synthTone(type, f, t, dur, peak, o){
+  const sr = SYN.sr, out = SYN.out, i0 = Math.round(t * sr);
+  if (i0 < 0 || i0 >= SYN.len) return;
+  const a = o.a !== undefined ? o.a : .005, d = Math.max(dur, a + .01);
+  const na = Math.max(1, Math.round(a * sr)), nd = Math.max(1, Math.round((d - a) * sr)), nFull = na + nd, n = Math.min(nFull, SYN.len - i0);
+  const dec = Math.pow(1e-4 / peak, 1 / nd), slide = o.slide ? Math.pow(o.slide / f, 1 / Math.max(1, Math.round(d * sr))) : 1;
+  const kind = type === 'sine' ? 0 : type === 'triangle' ? 1 : type === 'sawtooth' ? 2 : 3;
+  if (n === nFull){                                         // 곡 끝에서 잘리는 음은 캐시하지 않아요
+    const key = type + '|' + f + '|' + dur + '|' + peak + '|' + JSON.stringify(o), hit = TCACHE.get(key);
+    if (hit){ for (let i = 0, m = hit.length; i < m; i++) out[i0 + i] += hit[i]; return; }
+    if (TSEEN.has(key) && nFull * 4 <= 1572864 && tcBytes < 33554432){
+      const buf = new Float32Array(n), cnt = toneLoop(buf, 0, n, na, dec, peak, kind, f, sr, slide, o), sub = cnt < n ? buf.slice(0, cnt) : buf;
+      TCACHE.set(key, sub); tcBytes += sub.length * 4;
+      for (let i = 0, m = sub.length; i < m; i++) out[i0 + i] += sub[i];
+      return;
+    }
+    TSEEN.add(key);
+  }
+  toneLoop(out, i0, n, na, dec, peak, kind, f, sr, slide, o);
 }
 function synthNoise(t, dur, peak, ftype, freq){
   const sr = SYN.sr, out = SYN.out, i0 = Math.round(t * sr);
@@ -757,6 +840,7 @@ function synthNoise(t, dur, peak, ftype, freq){
   }
   SYN.seed = s;
 }
+const yieldTask = (() => { if (typeof MessageChannel !== 'function') return fn => setTimeout(fn, 0); const mc = new MessageChannel(); let f = null; mc.port1.onmessage = () => { const g = f; f = null; if (g) g(); }; return fn => { f = fn; mc.port2.postMessage(0); }; })();   // setTimeout(0) 은 4ms 이상 걸려서 합성이 느려져요
 let songSegs = null, wantMi = -1;        // 곡 준비 상태 (선택한 맵의 합성 작업)
 function songLoaded(mi){ return !!(songSegs && songSegs.mi === mi && songSegs.startOk); }
 function renderSong(mi){
@@ -772,19 +856,20 @@ function renderSong(mi){
   songSegs = st;
   st.ready = new Promise(res => { st.resolve = res; });
   const tick = () => {
-    if (songSegs !== st) return;                          // 다른 맵을 고르면 중단
+    if (songSegs !== st){ toneClear(); return; }          // 다른 맵을 고르면 중단
     if (wantMi !== st.mi){ songSegs = null; return; }
     let done = false;
-    try { done = synthRun(st, scene === 'play' ? 3 : 8); }
+    try { done = synthRun(st, scene === 'play' ? 3 : 7); }
     catch (err){ console.error(err); st.failed = true; toast('곡을 만드는 중 오류가 났어요. 다른 맵을 골라 보세요. (' + ((err && err.message) || err) + ')', 12000); return; }
     if (done) return;
-    setTimeout(tick, scene === 'play' ? 12 : 0);
+    if (scene === 'play') setTimeout(tick, 12); else yieldTask(tick);
   };
   setTimeout(tick, 0);
   return st.ready;
 }
 function synthRun(st, budgetMs){                         // 정해진 시간(ms)만큼만 합성하고 돌아옴. 끝나면 true
   const t0 = performance.now(), last = st.sg.def.form.length * 16;
+  if (st.step === 0) toneClear();
   SYN.on = true; SYN.sr = SONG_SR; SYN.out = st.out; SYN.len = st.out.length;
   try {
     while (st.step <= last){
@@ -795,12 +880,12 @@ function synthRun(st, budgetMs){                         // 정해진 시간(ms)
   if (st.step <= last) return false;
   const o = st.out, g2 = st.gain;
   for (let i = 0; i < o.length; i++) o[i] *= g2;
-  st.startOk = true; st.resolve();
+  toneClear(); SYN.out = null; SYN.len = 0; st.startOk = true; st.resolve();
   return true;
 }
 function startSong(mi){
   const m = MAPS[mi], S = AC.currentTime + .35, st = songSegs;
-  if (!st.buf){ st.buf = AC.createBuffer(1, st.out.length, SONG_SR); st.buf.copyToChannel(st.out, 0); }
+  if (!st.buf){ st.buf = AC.createBuffer(1, st.out.length, SONG_SR); st.buf.copyToChannel(st.out, 0); st.out = null; }   // 복사한 뒤 원본 배열은 메모리에서 풀어요
   const gn = AC.createGain(); gn.gain.value = 1; gn.connect(master);
   const src = AC.createBufferSource(); src.buffer = st.buf; src.connect(gn);
   if (m.custom) src.start(S, Math.max(0, m.custom.t0)); else src.start(S);          // 내 음악: 첫 박이 있는 위치부터 재생해서 곡 시계 0 = 첫 박
@@ -850,7 +935,7 @@ function evPerf(e){ const age = performance.now() - e.timeStamp; return (age >= 
 /* ---------- 레벨 생성 ---------- */
 function genOrbit(mi){
   const m = MAPS[mi], c = getComp(mi), beatLen = 60 / m.bpm;
-  const tiles = c.tiles.map(t => ({ x:t.x, y:t.y, beat:t.beat, p:t.p, dur:t.dur, auto:t.auto, mark:t.mark, rot:t.rot, twirl:t.twirl }));
+  const tiles = c.tiles.map(t => ({ x:t.x, y:t.y, beat:t.beat, p:t.p, dur:t.dur, auto:t.auto, mark:t.mark, rot:t.rot, twirl:t.twirl, chord:t.chord }));
   const hits = tiles.slice(1).map(t => ({ time:t.beat * beatLen, x:t.x, y:t.y, auto:t.auto }));
   const N = tiles.length - 1, nr = new Array(N + 2); nr[N + 1] = N + 1;                    // nr[j] = j 이후 처음으로 눌러야 하는 타일
   for (let j = N; j >= 1; j--) nr[j] = tiles[j].auto ? nr[j + 1] : j;
@@ -894,7 +979,7 @@ function startGame(){
   updateAutoUI();
   run.wantStart = false;
   renderSong(cfg.map).then(() => { if (scene === 'ready' && run && run.wantStart) beginPlay(); }).catch(err => console.error(err));   // 곡이 아직 만들어지는 중이면 끝나는 즉시 시작
-  ['#menu', '#select', '#pause', '#result'].forEach(s => $(s).classList.add('hidden'));
+  ['#menu', '#select', '#world', '#pause', '#result'].forEach(s => $(s).classList.add('hidden')); world.open = false;
   $('#hud').classList.remove('hidden');
   progV = -1; setProg(0);
   updateHUD(true);
@@ -908,7 +993,7 @@ function toMenu(){
   cfg.auto = false; updateAutoUI();                      // 자동 플레이는 메뉴로 나가면 꺼져요 (실수로 켜 둔 채 시작하지 않게)
   if (AC) AC.resume();
   stopSong(.1); scene = 'menu';
-  ['#pause', '#result', '#hud', '#select'].forEach(s => $(s).classList.add('hidden'));
+  ['#pause', '#result', '#hud', '#select', '#world'].forEach(s => $(s).classList.add('hidden')); world.open = false;
   $('#menu').classList.remove('hidden'); refreshBest();
 }
 function toSelect(){                                     // 게임 중 -> 그 게임의 메뉴(맵/난이도 선택). 거기서 Esc 를 한 번 더 누르면 게임 선택 메뉴
@@ -1085,6 +1170,10 @@ function drawBackground(tm, beat, px, py){
 }
 const UNIT_RR = new Path2D();                         // 한 변이 1 인 둥근 사각형: 타일은 이것을 변환(위치/회전/크기)만 바꿔 그려요 (경로를 매번 만들지 않음)
 { const a = .5, r = .18; UNIT_RR.moveTo(-a + r, -a); UNIT_RR.arcTo(a, -a, a, a, r); UNIT_RR.arcTo(a, a, -a, a, r); UNIT_RR.arcTo(-a, a, -a, -a, r); UNIT_RR.arcTo(-a, -a, a, -a, r); UNIT_RR.closePath(); }
+const TS_K = .82;                                      // 타일 기준 크기: 칸 간격의 82%
+const TILE_LEN = 1.0, TILE_WID = .74;                  // 타일 모양(칸 간격 대비): 길이(로컬 x, 경로 방향)는 간격만큼 늘려 이웃 타일과 붙고, 폭(로컬 y)은 조금 줄여요
+const TILE_RR = new Path2D();                          // 기준 크기(TS_K) 단위로 만든 둥근 직사각형. 타일은 이것을 변환만 바꿔 그려요
+{ const ax = TILE_LEN / TS_K / 2, ay = TILE_WID / TS_K / 2, r = .18; TILE_RR.moveTo(-ax + r, -ay); TILE_RR.arcTo(ax, -ay, ax, ay, r); TILE_RR.arcTo(ax, ay, -ax, ay, r); TILE_RR.arcTo(-ax, ay, -ax, -ay, r); TILE_RR.arcTo(-ax, -ay, ax, -ay, r); TILE_RR.closePath(); }
 function setXf(x, y, ang, sx, sy){ const c = Math.cos(ang), s = Math.sin(ang), k = curDpr; g.setTransform(c * sx * k, s * sx * k, -s * sy * k, c * sy * k, x * k, y * k); }
 function resetXf(){ g.setTransform(curDpr, 0, 0, curDpr, 0, 0); }
 function rr(x, y, w, h, r){
@@ -1286,7 +1375,7 @@ function drawBoom(b, S, px, py, pc, pr){
 
 /* ---------- 궤도 모드 그리기 ---------- */
 let camX = 0, camY = 0, camS = 0;
-const MARK_COLS = [null, '#2fd4c0', '#ff9d3c', '#a77bff'];     // 저속 타일(청록) / 고속 타일(주황) / 방향 전환 타일(보라)
+const MARK_COLS = [null, '#2fd4c0', '#ff9d3c', '#a77bff', '#ff5fa2'];     // 저속 타일(청록) / 고속 타일(주황) / 방향 전환 타일(보라)
 function drawOrbit(t, dt){
   const L = level, tiles = L.tiles, N = tiles.length - 1, bp = t / L.beat;
   const cur = Math.min(run.next, N), pv = tiles[cur];
@@ -1323,7 +1412,7 @@ function drawOrbit(t, dt){
   }
   const cols = L.cols, near = L.near, heads = L.heads;
   const win = framed ? ce.f + 4 : 0, floorA = framed ? .35 : .15;   // 마법진을 한 화면에 보여 줄 때는 지나간 타일도 남겨 문양이 완성돼 가는 것이 보이게
-  const ts = S * .66, i0 = Math.max(0, cur - Math.max(6, win)), i1 = Math.min(N, cur + Math.max(26, win));
+  const ts = S * TS_K, i0 = Math.max(0, cur - Math.max(6, win)), i1 = Math.min(N, cur + Math.max(26, win));
   const OPAQUE = 1.8;                                // 가까운 타일의 불투명 정도 (클수록 더 많은 칸이 완전 불투명): 바로 다음 4칸은 100%
   const NEAR = 9;                                    // 곧 다가올 타일(바로 다음 ~9칸, 또는 3박 안쪽)은 가까울수록 밝고 선명하게, 순서가 보이게
   const wOf = i => {
@@ -1334,59 +1423,49 @@ function drawOrbit(t, dt){
   };
   const farA = i => Math.max(.12, 1 - (i - cur) / 28);                                                         // 먼 타일 투명도는 기존 그대로
   const vis = (x, y, m) => x > -m && x < W + m && y > -m && y < H + m;           // 화면 밖 타일은 그리지 않음
-  const link = i => {                                // 타일 i -> i+1 연결부
-    const ax = SX(tiles[i].x), ay = SY(tiles[i].y), bx = SX(tiles[i + 1].x), by = SY(tiles[i + 1].y), mx2 = (ax + bx) / 2, my2 = (ay + by) / 2;
-    if (!vis(mx2, my2, ts * 1.6)) return;
-    const ln = Math.hypot(bx - ax, by - ay), an = Math.atan2(by - ay, bx - ax);
-    let arrow = 0;
-    if (i <= cur){ g.globalAlpha = Math.max(floorA, 1 - (cur - i) / 6) * .9; g.fillStyle = cols[i]; }
-    else {
-      const w = wOf(i + 1), a0 = farA(i) * .55;
-      if (w <= 0){ g.globalAlpha = a0; g.fillStyle = FUT_FILL; }
-      else {
-        const wo = Math.min(1, w * OPAQUE);          // 바로 다음 몇 칸은 완전히 불투명(1), 멀어질수록 기존 옅은 표현으로
-        g.globalAlpha = a0 + (1 - a0) * wo; g.fillStyle = near[i + 1]; arrow = tiles[i + 1].auto ? 0 : w;
-      }
-    }
-    setXf(mx2, my2, an, ln, ts * .48); g.fillRect(-.5, -.5, 1, 1);
-    if (arrow > 0){                                  // 진행 방향 화살표 (눌러야 하는 타일 쪽 연결부에만)
-      const c = ts * .12; setXf(mx2, my2, an, 1, 1);
-      g.globalAlpha = arrow * .75; g.strokeStyle = '#fff'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(-c, -c); g.lineTo(c * .7, 0); g.lineTo(-c, c); g.stroke();
-    }
+  const arrowIn = i => {                             // 타일 안 방향 표시: 선 없이 V자(갈매기형)만, 다음 타일 쪽을 가리켜요 (곧은 타일도 꺾이는 타일도 같은 모양)
+    const tl = tiles[i]; if (i < 1 || tl.auto || tl.mark || tl.twirl || tl.chord) return;   // 특수 타일은 자기 표식이 있어서 생략
+    const w = wOf(i); if (w <= 0) return;
+    const X = SX(tl.x), Y = SY(tl.y); if (!vis(X, Y, ts * 1.6)) return;
+    const oa = heads[i], ox = Math.cos(oa), oy = Math.sin(oa), h = ts * .27;
+    const ax = X + ox * h * .5, ay = Y + oy * h * .5, wx = ox * h * .95, wy = oy * h * .95, px = -oy * h * .95, py = ox * h * .95;     // V자 끝점(ax, ay)과 두 날개
+    g.globalAlpha = w * .85; g.strokeStyle = '#0b1230'; g.lineWidth = Math.max(2.2, ts * .09); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(ax - wx + px, ay - wy + py); g.lineTo(ax, ay); g.lineTo(ax - wx - px, ay - wy - py); g.stroke();
+    g.lineCap = 'butt'; g.lineJoin = 'miter';
   };
   const tile = i => {
-    const tl = tiles[i], past = i <= cur, sz = (tl.auto ? .56 : 1) * ts, X = SX(tl.x), Y = SY(tl.y), sp = tl.mark || (tl.twirl ? 3 : 0);   // 자동으로 지나가는 타일은 작게
+    const tl = tiles[i], past = i <= cur, sz = (tl.auto ? .56 : 1) * ts, X = SX(tl.x), Y = SY(tl.y), sp = tl.mark || (tl.chord ? 4 : tl.twirl ? 3 : 0);   // 자동으로 지나가는 타일은 작게
     if (!vis(X, Y, ts * 1.6)) return;
     if (past){
       const al = Math.max(floorA, 1 - (cur - i) / 6);
       setXf(X, Y, heads[i], sz, sz);
-      g.globalAlpha = al * .9; g.fillStyle = sp ? MARK_COLS[sp] : cols[i]; g.fill(UNIT_RR);
-      g.globalAlpha = al * .45; g.strokeStyle = '#fff'; g.lineWidth = 1.5 / sz; g.stroke(UNIT_RR);
+      g.globalAlpha = al * .9; g.fillStyle = sp ? MARK_COLS[sp] : cols[i]; g.fill(TILE_RR);
+      g.globalAlpha = al * .45; g.strokeStyle = '#fff'; g.lineWidth = 1.5 / sz; g.stroke(TILE_RR);
     } else {
       const w = wOf(i), a0 = farA(i);
       if (w > .6 && !tl.auto){                       // 바로 다음 타일들은 은은한 후광
-        setXf(X, Y, heads[i], sz + 8, sz + 8); g.globalAlpha = (w - .6) * .6; g.fillStyle = near[i]; g.fill(UNIT_RR);
+        setXf(X, Y, heads[i], sz + 8, sz + 8); g.globalAlpha = (w - .6) * .6; g.fillStyle = near[i]; g.fill(TILE_RR);
       }
       setXf(X, Y, heads[i], sz, sz);
       const wo = Math.min(1, w * OPAQUE), fa = a0 * .55 + (1 - a0 * .55) * wo;
       g.globalAlpha = sp ? Math.max(fa, .8) : fa;                                // 속도 타일은 멀리서도 눈에 띄게
-      g.fillStyle = sp ? MARK_COLS[sp] : w > 0 ? near[i] : FUT_FILL; g.fill(UNIT_RR);
-      g.globalAlpha = a0 * .6 + (1 - a0 * .6) * wo; g.strokeStyle = w > 0 || sp ? '#fff' : FUT_STROKE; g.lineWidth = (1.5 + 1.5 * w) / sz; g.stroke(UNIT_RR);
+      g.fillStyle = sp ? MARK_COLS[sp] : w > 0 ? near[i] : FUT_FILL; g.fill(TILE_RR);
+      g.globalAlpha = a0 * .6 + (1 - a0 * .6) * wo; g.strokeStyle = w > 0 || sp ? '#fff' : FUT_STROKE; g.lineWidth = (1.5 + 1.5 * w) / sz; g.stroke(TILE_RR);
     }
   };
   // 그리는 순서: 지나간 것(오래된 것부터) → 먼 타일부터 가까운 타일 순. 문양이 겹쳐도 가까운 타일이 항상 위에 보여요.
-  for (let i = i0; i <= cur && i < i1; i++) link(i);
-  for (let i = i1 - 1; i > cur; i--) link(i);
   for (let i = i0; i <= cur; i++) tile(i);
   for (let i = i1; i > cur; i--) tile(i);
   resetXf();
+  for (let i = Math.min(i1, cur + NEAR + 3); i > cur; i--) arrowIn(i);        // 방향 화살표는 타일을 다 그린 뒤 그 위에
   for (let i = Math.max(i0, 1); i <= i1; i++){      // 특수 타일 표식: 저속 ▼ / 고속 ▲ / 방향 전환 ⇄
-    const mk = tiles[i].mark || (tiles[i].twirl ? 3 : 0);
+    const mk = tiles[i].mark || (tiles[i].chord ? 4 : tiles[i].twirl ? 3 : 0);
     if (!mk) continue;
     const x = SX(tiles[i].x), y = SY(tiles[i].y), r = ts * .2;
     g.globalAlpha = i <= cur ? Math.max(floorA, 1 - (cur - i) / 6) : 1;
-    if (mk === 3){
+    if (mk === 4){                                    // 동타: 점 두 개 (거의 동시에 두 번)
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(x - r * .5, y, r * .42, 0, 6.283); g.moveTo(x + r * .92, y); g.arc(x + r * .5, y, r * .42, 0, 6.283); g.fill();
+    } else if (mk === 3){
       g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, ts * .06); g.lineCap = 'round'; g.lineJoin = 'round';
       g.beginPath();
       g.moveTo(x - r, y - r * .45); g.lineTo(x + r, y - r * .45); g.moveTo(x + r * .45, y - r * .95); g.lineTo(x + r, y - r * .45); g.lineTo(x + r * .45, y + r * .05);
@@ -1406,7 +1485,7 @@ function drawOrbit(t, dt){
     const tx = SX(tiles[jr].x), ty = SY(tiles[jr].y);
     g.strokeStyle = 'rgba(255,255,255,' + (.25 + .6 * pr2) + ')'; g.lineWidth = 2 + 2 * pr2;
     g.beginPath(); g.arc(tx, ty, ts * (.5 + .9 * (1 - pr2)), 0, 7); g.stroke();
-    if (pr2 > .7){ g.save(); g.translate(tx, ty); g.rotate(heads[jr]); rr(-ts / 2 - 2, -ts / 2 - 2, ts + 4, ts + 4, ts * .2); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.restore(); }
+    if (pr2 > .7){ g.save(); g.translate(tx, ty); g.rotate(heads[jr]); rr(-TILE_LEN * S / 2 - 2, -TILE_WID * S / 2 - 2, TILE_LEN * S + 4, TILE_WID * S + 4, ts * .2); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.restore(); }
   }
   const px = SX(pv.x), py = SY(pv.y), qx = SX(mx), qy = SY(my);
   g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1;
@@ -1469,6 +1548,7 @@ function drawCircles(t, dt){
 /* ---------- 메뉴 배경 ---------- */
 function renderMenu(dt){
   menuT += dt;
+  if (world.open){ renderWorld(dt); return; }
   drawBackground(menuT, .5, menuT * 40, 0);
   const S = Math.min(W, H) * .16, cx = W / 2, cy = H / 2, a = menuT * Math.PI * 1.2;
   g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, S, 0, 7); g.stroke();
@@ -1510,6 +1590,7 @@ function frame(now){
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; lastDraw = now;
   if (dbg.on){ dbg.dts.push(raw * 1000); dbgUpdate(now); }
   if (scene === 'play' || scene === 'menu') perfWatch(raw);
+  if (scene === 'pause'){ if (pauseDrawn) return; pauseDrawn = true; } else pauseDrawn = false;      // 일시정지 중에는 한 번만 그리고 멈춰요
   if (scene === 'menu') renderMenu(dt);
   else if (run && level) renderGame(dt);
 }
@@ -1689,6 +1770,10 @@ window.addEventListener('keydown', e => {
   if (scene === 'menu' && !$('#select').classList.contains('hidden') && e.key === 'Escape'){
     e.preventDefault(); closeSelect(); return;
   }
+  if (scene === 'menu' && world.open && $('#select').classList.contains('hidden')){     // 월드 화면: 키로 행성을 움직여요
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta|CapsLock|Tab|F\d+)$/.test(e.key)) return;
+    e.preventDefault(); worldInput(e); return;
+  }
   if (scene === 'result' && run && performance.now() >= (run.keyAt || Infinity)){
     // 궤도 모드 게임오버: 아무 키 = 시작 대기 화면, Esc = 메뉴
     if (e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta|CapsLock|Tab|F\d+)$/.test(e.key)) return;
@@ -1714,6 +1799,10 @@ function setMouse(e){ mouse.x = e.clientX - rectL; mouse.y = e.clientY - rectT; 
 window.addEventListener('pointermove', e => { if (scene === 'play') setMouse(e); }, { passive:true });
 // 화면 어디를 눌러도 입력으로 받아요 (캡처 단계에서 가장 먼저 처리 + 눌린 순간의 타임스탬프로 판정)
 window.addEventListener('pointerdown', e => {
+  if (scene === 'menu' && world.open && $('#select').classList.contains('hidden')){     // 월드 화면: 화면을 누르면 행성이 건너가고, 문 타일을 누르면 그 레벨로 가요
+    if (e.target && e.target.closest && e.target.closest('#wCard, #wBack, button, input, a')) return;
+    e.preventDefault(); initAudio(); if (AC) AC.resume(); worldTap(e.clientX - rectL, e.clientY - rectT); return;
+  }
   if (scene !== 'ready' && scene !== 'play') return;
   if (e.target && e.target.closest && e.target.closest('#btnPause')) return;
   e.preventDefault(); setMouse(e);
@@ -1734,9 +1823,15 @@ function openSelect(mode){
   t.style.color = mode === 'orbit' ? 'var(--fire)' : 'var(--ice)';
   refreshBest();
   initAudio(); renderSong(cfg.map).catch(() => {});   // 선택 화면에 있는 동안 곡을 미리 만들어 둠
-  $('#menu').classList.add('hidden'); $('#select').classList.remove('hidden');
+  $('#menu').classList.add('hidden');
+  if (mode === 'orbit') openWorld();                    // 불과 얼음: 얼불춤처럼 월드(길) 위에서 레벨을 골라요
+  else { world.open = false; $('#world').classList.add('hidden'); $('#select').classList.remove('hidden'); }
 }
-function closeSelect(){ $('#select').classList.add('hidden'); $('#menu').classList.remove('hidden'); }
+function closeSelect(){
+  $('#select').classList.add('hidden');
+  if (world.open){ worldSyncToMap(); return; }          // 월드의 설정/맵 목록 패널을 닫으면 월드로 돌아가요
+  $('#menu').classList.remove('hidden');
+}
 document.querySelectorAll('#modeCards .card').forEach(b => b.addEventListener('click', () => openSelect(b.dataset.mode)));
 $('#btnBack').addEventListener('click', closeSelect);
 document.querySelectorAll('#diffSeg button').forEach(b => b.addEventListener('click', () => {
@@ -1766,6 +1861,194 @@ function buildMapList(){
   });
 }
 buildMapList();
+
+/* ---------- 불과 얼음 월드: 얼불춤의 월드 선택처럼, 행성이 계속 돌고 다음 타일 쪽에 왔을 때 키(또는 화면)를 누르면 건너가요. 레벨은 길 위의 '문' 타일이에요 ---------- */
+const world = { open:false, built:-1, tiles:[], doors:[], piv:0, ang:0, fireP:true, cx:0, cy:0, slide:null, walk:null, shake:0, miss:0, rings:[], door:-1, lock:0, visited:false };
+const W_OMEGA = Math.PI / .6, W_WIN = 55 * Math.PI / 180, W_ROW = 12;       // 한 박 0.6초에 반 바퀴, 판정 범위 ±55도(넉넉하게)
+const wrapPi = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+function buildWorld(){
+  const items = MAPS.map((m, i) => ({ map:i })); items.push({ make:true });       // 마지막 문: 내 음악 맵 만들기
+  const tiles = [], doors = [], rows = Math.ceil(items.length / 2);
+  for (let r = 0; r < rows; r++){                          // 한 줄 12칸, 문은 3번째/9번째 칸. 줄 끝에서 두 칸 내려가 반대쪽으로 굽이쳐요
+    const fwd = r % 2 === 0, y = r * 3;
+    for (let k = 0; k < W_ROW; k++){
+      const idx = tiles.length, t = { x:fwd ? k : W_ROW - 1 - k, y, door:-1 }, it = k === 3 ? items[r * 2] : k === 9 ? items[r * 2 + 1] : null;
+      if (it){ t.door = doors.length; doors.push(Object.assign({ tile:idx }, it)); }
+      tiles.push(t);
+    }
+    if (r < rows - 1){ const xe = fwd ? W_ROW - 1 : 0; tiles.push({ x:xe, y:y + 1, door:-1 }, { x:xe, y:y + 2, door:-1 }); }
+  }
+  world.tiles = tiles; world.doors = doors; world.built = MAPS.length;
+}
+const winfo = new Map();
+function worldInfo(i){                                      // 맵 정보 카드용: 타일 수와 특수 타일 개수
+  const m = MAPS[i]; if (winfo.has(m)) return winfo.get(m);
+  const o = { tiles:0, slow:0, fast:0, twirl:0, chord:0 };
+  try {
+    if (m.custom) o.tiles = m.custom.digits.length;
+    else { const ch = loadChart(CHARTS[m.id], EVENTS[m.id], DURS[m.id]); o.tiles = ch.tiles.length - 1; ch.tiles.forEach(t => { if (t.mark === 1) o.slow++; if (t.mark === 2) o.fast++; if (t.twirl) o.twirl++; if (t.chord === 1) o.chord++; }); }
+  } catch (e) {}
+  winfo.set(m, o); return o;
+}
+function mixCol(a, b, t){ const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), f = sh => Math.round(((pa >> sh) & 255) * (1 - t) + ((pb >> sh) & 255) * t); return 'rgb(' + f(16) + ',' + f(8) + ',' + f(0) + ')'; }
+function doorCol(d){ return d.make ? '#ffd95a' : mixCol(ICE, FIRE, clamp((MAPS[d.map].bpm - 90) / 110, 0, 1)); }   // 느린 곡은 얼음색, 빠른 곡은 불꽃색
+function updateWDiff(){ document.querySelectorAll('#wDiff button').forEach(b => { const d = DIFFS[+b.dataset.d]; b.classList.toggle('active', +b.dataset.d === cfg.diff); b.querySelector('small').textContent = '±' + d.deg + '°'; }); }
+function worldLanded(){                                     // 행성이 타일에 도착: 문이면 레벨 정보 카드를 보여줘요
+  const t = world.tiles[world.piv], card = $('#wCard'); world.door = t.door;
+  if (t.door < 0){ card.classList.add('hidden'); return; }               // 길 위에서는 카드를 숨겨요
+  const d = world.doors[t.door], chips = []; let title, meta, stat = '';
+  if (d.make){ title = '내 음악 맵 만들기'; meta = '내 음악 파일의 박자를 분석해서 맵을 만들어요'; chips.push('베타'); $('#wGo').textContent = '열기'; }
+  else {
+    cfg.map = d.map; saveSettings(); refreshBest();
+    const m = MAPS[d.map], inf = worldInfo(d.map);
+    title = m.name; meta = 'BPM ' + (Math.round(m.bpm * 10) / 10) + ' · ' + (m.song ? m.song.genre : '내 음악');
+    if (m.tag) chips.push(m.tag);
+    if (inf.slow) chips.push('▼ 저속 ' + inf.slow); if (inf.fast) chips.push('▲ 고속 ' + inf.fast); if (inf.twirl) chips.push('⇄ 방향 전환 ' + inf.twirl); if (inf.chord) chips.push('●● 동타 ' + inf.chord);
+    const best = getBest(); stat = '타일 ' + inf.tiles + '개 · ' + (best ? '최고 ' + best.toLocaleString() : '아직 기록이 없어요');
+    initAudio(); renderSong(d.map).catch(() => {});
+    $('#wGo').textContent = '▶ 시작';
+  }
+  $('#wTitle').textContent = title; $('#wMeta').textContent = meta; $('#wStat').textContent = stat;
+  const bx = $('#wBadges'); bx.textContent = ''; chips.forEach(c => { const sp = document.createElement('span'); sp.textContent = c; bx.appendChild(sp); });
+  $('#wDiff').classList.toggle('hidden', !!d.make); updateWDiff(); card.classList.remove('hidden');
+}
+function worldPlaceAtTile(idx){
+  const T = world.tiles, A = T[idx], B = T[idx + 1], P = T[idx - 1];
+  world.piv = idx; world.slide = null; world.walk = null; world.fireP = true; world.rings.length = 0; world.lock = 0;
+  world.ang = P ? Math.atan2(P.y - A.y, P.x - A.x) : B ? Math.atan2(B.y - A.y, B.x - A.x) + Math.PI : 0;
+  world.cx = A.x; world.cy = A.y; worldLanded();
+}
+function worldPlaceAtMap(mi){ const di = world.doors.findIndex(d => d.map === mi); worldPlaceAtTile(di >= 0 ? world.doors[di].tile : 0); }
+function worldSyncToMap(){ if (world.built !== MAPS.length) buildWorld(); worldPlaceAtMap(cfg.map); }
+function openWorld(){
+  if (world.built !== MAPS.length) buildWorld();
+  world.open = true; scene = 'menu';
+  $('#select').classList.add('hidden'); $('#world').classList.remove('hidden');
+  $('#wHint').textContent = (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches) ? '행성이 가려는 타일(앞/뒤) 쪽에 올 때 화면을 눌러 이동해요. 문 타일을 누르면 그 레벨로 가요' : '행성이 가려는 타일(앞/뒤) 쪽에 올 때 아무 키나 눌러 이동해요 · ← → 레벨 이동 · Enter 시작 · Esc 나가기';
+  if (!world.visited){ world.visited = true; worldPlaceAtTile(0); }       // 처음 열면 START 타일에서 시작
+  else worldPlaceAtMap(cfg.map);                                            // 그 뒤로는 마지막으로 고른(방금 하던) 레벨의 문 위에서 시작
+}
+function closeWorld(){ world.open = false; $('#world').classList.add('hidden'); $('#menu').classList.remove('hidden'); }
+function worldSfx(ok){
+  if (!AC || AC.state !== 'running') return;
+  const t = AC.currentTime;
+  if (ok) tone('sine', 520 + (world.piv % 6) * 70, t, .09, .1, master, { a:.002 }); else tone('triangle', 150, t, .08, .08, master, { a:.002, lp:500 });
+}
+function worldTarget(){                                     // 행성이 앞/뒤 이웃 타일 중 ±55도 안에 있는 쪽(더 가까운 쪽). 없으면 -1
+  const w = world, A = w.tiles[w.piv]; let best = -1, bd = 1e9;
+  for (const idx of [w.piv + 1, w.piv - 1]){
+    const B = w.tiles[idx]; if (!B) continue;
+    const d = Math.abs(wrapPi(w.ang - Math.atan2(B.y - A.y, B.x - A.x))); if (d < bd){ bd = d; best = idx; }
+  }
+  return bd <= W_WIN ? best : -1;
+}
+function worldHopTo(idx, quiet){                            // 행성이 idx 타일에 내려앉고, 원래 피벗이 새 피벗 둘레를 돌기 시작해요 (앞/뒤 어느 쪽이든 같은 방식)
+  const w = world, A = w.tiles[w.piv], B = w.tiles[idx]; if (!B) return false;
+  const an = Math.atan2(B.y - A.y, B.x - A.x);
+  w.slide = { fx:A.x + Math.cos(w.ang), fy:A.y + Math.sin(w.ang), t:0 };
+  w.piv = idx; w.ang = an + Math.PI; w.fireP = !w.fireP; w.rings.push({ x:B.x, y:B.y, t:0 }); w.lock = .12; worldSfx(true);   // 내려앉은 직후 .12초는 입력을 무시: 두 번 빠르게 눌러도 방금 온 타일로 되돌아가지 않게
+  if (!quiet) worldLanded(); else $('#wCard').classList.add('hidden');
+  return true;
+}
+function worldHop(){                                        // 아무 키/탭: 행성이 앞쪽 타일에 가까우면 앞으로, 뒤쪽 타일에 가까우면 뒤로. 둘 다 아니면 살짝 흔들려요
+  if (world.lock > 0) return false;
+  const ti = worldTarget();
+  if (ti < 0){ world.shake = 1; world.miss++; worldSfx(false); return false; }
+  return worldHopTo(ti, false);
+}
+function worldGoDoor(di){
+  const w = world; if (di < 0 || di >= w.doors.length || w.walk) return;
+  const target = w.doors[di].tile; if (target === w.piv){ worldLanded(); return; }
+  w.walk = { target, t:0 }; $('#wCard').classList.add('hidden');
+}
+function worldWalkStep(){
+  const w = world, k = w.walk; if (!k) return;
+  if (w.piv < k.target) worldHopTo(w.piv + 1, true); else if (w.piv > k.target) worldHopTo(w.piv - 1, true);
+  if (w.piv === k.target){ w.walk = null; worldLanded(); }
+}
+function worldJump(dir){                                    // ← → : 이전/다음 레벨 문으로
+  const w = world; if (w.walk) return; let di = w.door;
+  if (di >= 0) di += dir;
+  else if (dir > 0) di = w.doors.findIndex(d => d.tile > w.piv);
+  else { di = -1; for (let k = w.doors.length - 1; k >= 0; k--) if (w.doors[k].tile < w.piv){ di = k; break; } }
+  if (di >= 0 && di < w.doors.length) worldGoDoor(di);
+}
+function worldEnter(){
+  const w = world; if (w.door < 0 || w.walk) return;
+  const d = w.doors[w.door];
+  if (d.make){ initAudio(); $('#select').classList.remove('hidden'); const c = $('#custom'); if (c && c.scrollIntoView) c.scrollIntoView({ block:'center' }); return; }
+  startGame();
+}
+function worldInput(e){
+  const k = e.key;
+  if (k === 'Escape'){ closeWorld(); return; }
+  initAudio(); if (AC) AC.resume();
+  if (k === 'Enter'){ worldEnter(); return; }
+  if (k === 'ArrowRight' || e.code === 'KeyD'){ worldJump(1); return; }
+  if (k === 'ArrowLeft' || e.code === 'KeyA'){ worldJump(-1); return; }
+  if (!world.walk) worldHop();
+}
+function worldView(){ const land = H < 520 && W > H; return { S:clamp(Math.min(W, H * .9) / 6.4, 40, 96), ox:land ? W * .34 : W / 2, oy:land ? H * .5 : H * .4 }; }
+function worldTap(x, y){
+  const w = world, v = worldView(); let best = -1, bd = 1e9;
+  w.doors.forEach((d, di) => { const t = w.tiles[d.tile], dd = Math.hypot(v.ox + (t.x - w.cx) * v.S - x, v.oy + (t.y - w.cy) * v.S - y); if (dd < v.S * .75 && dd < bd){ bd = dd; best = di; } });
+  if (best === w.door && best >= 0) worldEnter(); else if (best >= 0) worldGoDoor(best); else if (!w.walk) worldHop();
+}
+function renderWorld(dt){
+  dt = Math.max(0, Math.min(dt, .25));                      // 시간이 거꾸로 가거나 너무 크게 튀어도 안전하게
+  const w = world, v = worldView(), S = v.S, T = w.tiles, P = T[w.piv];
+  if (!w.walk) w.ang += W_OMEGA * dt;
+  else { w.walk.t -= dt; if (w.walk.t <= 0){ w.walk.t = .085; worldWalkStep(); } }
+  if (w.slide){ w.slide.t += dt / .09; if (w.slide.t >= 1) w.slide = null; }
+  w.shake = Math.max(0, w.shake - dt * 4); w.lock = Math.max(0, w.lock - dt);
+  const k = 1 - Math.exp(-9 * dt); w.cx += (P.x - w.cx) * k; w.cy += (P.y - w.cy) * k;
+  g.clearRect(0, 0, W, H);
+  const shx = w.shake ? (Math.random() - .5) * S * .14 * w.shake : 0, shy = w.shake ? (Math.random() - .5) * S * .14 * w.shake : 0;
+  const X = x => v.ox + shx + (x - w.cx) * S, Y = y => v.oy + shy + (y - w.cy) * S, vis = (x, y, m) => x > -m && x < W + m && y > -m && y < H + m;
+  // 타일 (문 타일은 더 크고, 곡 빠르기에 따라 얼음색 -> 불꽃색)
+  for (let i = 0; i < T.length; i++){
+    const t = T[i], x = X(t.x), y = Y(t.y); if (!vis(x, y, S * 1.5)) continue;
+    const door = t.door >= 0 ? w.doors[t.door] : null, past = i <= w.piv, sz = door ? S * 1.22 : S * TS_K;
+    const nx = T[i + 1], pv = T[i - 1], rot = door ? 0 : nx ? Math.atan2(nx.y - t.y, nx.x - t.x) : pv ? Math.atan2(t.y - pv.y, t.x - pv.x) : 0;   // 길 타일은 가는 방향으로 길게
+    setXf(x, y, rot, sz, sz);
+    if (door){ g.globalAlpha = i === w.piv ? 1 : .9; g.fillStyle = doorCol(door); g.fill(UNIT_RR); g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = (i === w.piv ? 3.4 : 1.8) / sz; g.stroke(UNIT_RR); }
+    else { g.globalAlpha = past ? .8 : .55; g.fillStyle = past ? '#7fa4ff' : '#34437a'; g.fill(TILE_RR); g.globalAlpha = past ? .7 : .45; g.strokeStyle = '#cfe0ff'; g.lineWidth = 1.4 / sz; g.stroke(TILE_RR); }
+  }
+  resetXf(); g.globalAlpha = 1;
+  // 건너갈 타일 신호: 행성이 앞/뒤 이웃 타일 쪽 범위에 오면 그 타일이 깜빡여요 (지금 누르면 거기로 가요)
+  const ti = w.walk ? -1 : worldTarget();
+  if (ti >= 0){ const B = T[ti], door = B.door >= 0, nb = T[ti + 1], pb = T[ti - 1], rb = door ? 0 : nb ? Math.atan2(nb.y - B.y, nb.x - B.x) : pb ? Math.atan2(B.y - pb.y, B.x - pb.x) : 0, bs = door ? S * 1.34 : S * TS_K * 1.08; setXf(X(B.x), Y(B.y), rb, bs, bs); g.globalAlpha = .55 + .4 * Math.sin(menuT * 14); g.strokeStyle = '#fff'; g.lineWidth = 3 / bs; g.stroke(door ? UNIT_RR : TILE_RR); g.globalAlpha = 1; resetXf(); }
+  // 글자: 문 번호와 레벨 이름 (가까운 문만)
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const FONT = '"Do Hyeon","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  for (let di = 0; di < w.doors.length; di++){
+    const d = w.doors[di], t = T[d.tile], x = X(t.x), y = Y(t.y); if (!vis(x, y, S * 2)) continue;
+    const dist = Math.hypot(t.x - P.x, t.y - P.y), al = d.tile === w.piv ? 1 : clamp(1 - (dist - 3.5) / 2.5, 0, 1); if (al <= 0) continue;
+    g.globalAlpha = al; g.font = '700 ' + Math.round(S * .36) + 'px ' + FONT; g.fillStyle = '#071022'; g.fillText(d.make ? '+' : String(di + 1), x, y + 1);
+    g.font = '700 ' + Math.round(S * (d.tile === w.piv ? .34 : .28)) + 'px ' + FONT; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = 'rgba(5,8,22,.9)';
+    const label = d.make ? '내 음악 맵 만들기' : MAPS[d.map].name; g.strokeText(label, x, y - S * .98); g.fillStyle = '#fff'; g.fillText(label, x, y - S * .98);
+  }
+  { const t = T[0], x = X(t.x), y = Y(t.y); if (vis(x, y, S) && w.piv < 5){ g.globalAlpha = clamp(1 - w.piv / 5, 0, 1); g.font = '700 ' + Math.round(S * .24) + 'px ' + FONT; g.fillStyle = 'rgba(207,224,255,.9)'; g.fillText('START', x, y - S * .75); } }
+  g.globalAlpha = 1;
+  // 행성: 피벗(현재 타일) + 궤도를 도는 행성. 타일에 도착하는 순간에는 건너오는 행성이 미끄러져 들어와요
+  const sl = w.slide, e = sl ? 1 - Math.pow(1 - sl.t, 3) : 1, px = sl ? sl.fx + (P.x - sl.fx) * e : P.x, py = sl ? sl.fy + (P.y - sl.fy) * e : P.y;
+  const pvX = X(px), pvY = Y(py), fX = X(P.x + Math.cos(w.ang)), fY = Y(P.y + Math.sin(w.ang)), r = S * .2, freeCol = w.fireP ? ICE : FIRE, pivCol = w.fireP ? FIRE : ICE;
+  g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1; g.beginPath(); g.arc(X(P.x), Y(P.y), S, 0, 7); g.stroke();
+  if (!lowFx && !w.walk){ for (let j = 1; j <= 9; j++){ const aa = w.ang - j * .085; g.globalAlpha = .4 * (1 - j / 10); g.fillStyle = freeCol; g.beginPath(); g.arc(X(P.x + Math.cos(aa)), Y(P.y + Math.sin(aa)), r * (1 - j / 14), 0, 7); g.fill(); } g.globalAlpha = 1; }
+  planet(pvX, pvY, pivCol, r); planet(fX, fY, freeCol, r);
+  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(1.5, S * .035);           // 흰 테두리: 같은 색 문 타일 위에서도 행성이 잘 보여요
+  g.beginPath(); g.arc(pvX, pvY, r * .96, 0, 7); g.stroke(); g.beginPath(); g.arc(fX, fY, r * .96, 0, 7); g.stroke();
+  // 도착 효과
+  for (let i = w.rings.length - 1; i >= 0; i--){ const rg = w.rings[i]; rg.t += dt / .4; if (rg.t >= 1){ w.rings.splice(i, 1); continue; } g.globalAlpha = (1 - rg.t) * .7; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(X(rg.x), Y(rg.y), S * (.4 + rg.t * .9), 0, 7); g.stroke(); }
+  g.globalAlpha = 1;
+}
+$('#wBack').addEventListener('click', e => { e.currentTarget.blur(); closeWorld(); });
+$('#wGo').addEventListener('click', e => { e.currentTarget.blur(); worldEnter(); });
+document.querySelectorAll('#wDiff button').forEach(b => b.addEventListener('click', e => {
+  e.currentTarget.blur(); cfg.diff = +b.dataset.d;
+  document.querySelectorAll('#diffSeg button').forEach(x => x.classList.toggle('active', +x.dataset.d === cfg.diff));
+  refreshBest(); saveSettings(); worldLanded();
+}));
 // ---- 내 음악 파일로 맵 만들기 UI ----
 const cmsg = $('#customMsg');
 $('#btnMakeMap').addEventListener('click', async () => {
@@ -1787,7 +2070,7 @@ $('#btnMakeMap').addEventListener('click', async () => {
   btn.disabled = false;
 });
 updateDiffLabels();
-setTimeout(() => { try { renderSong(cfg.map).catch(() => {}); } catch (e) {} }, 400);   // 첫 화면이 그려진 뒤 기본 맵을 미리 준비
+// (시작할 때 기본 맵 곡을 미리 만들지 않아요: 월드에서 레벨 문에 도착하거나 목록에서 고를 때 만들어요. 첫 화면과 배터리를 아껴요)
 $('#dbgToggle').addEventListener('change', e => { dbg.on = e.target.checked; dbg.dts.length = 0; dbg.raf.length = 0; dbg.t0 = 0; dbg.lastRaf = 0; dbg.el.classList.toggle('hidden', !dbg.on); saveSettings(); });
 $('#offset').addEventListener('input', e => { cfg.offset = +e.target.value; $('#offVal').textContent = (cfg.offset > 0 ? '+' : '') + cfg.offset + 'ms'; saveSettings(); });
 $('#densSel').addEventListener('change', saveSettings);
